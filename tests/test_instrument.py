@@ -1,0 +1,61 @@
+"""Scale, string creation by pinching and plucks by fingertip crossing."""
+
+import numpy as np
+import pytest
+from conftest import make_hand
+
+from airharp.instrument.geometry import crossing
+from airharp.instrument.harp import Harp
+from airharp.instrument.scale import note_for_length, note_frequency
+
+
+def test_scale_spans_24_notes_from_c2(settings):
+    harp = settings.harp
+    assert note_frequency(0, harp) == pytest.approx(65.41)
+    assert note_frequency(2, harp) == pytest.approx(65.41 * 2 ** (3 / 12))
+    assert note_frequency(5, harp) == pytest.approx(2 * 65.41)
+    frequencies = [note_frequency(n, harp) for n in range(harp.note_count)]
+    assert frequencies == sorted(frequencies)
+
+
+def test_longer_string_is_lower(settings):
+    harp = settings.harp
+    assert note_for_length(1280, 1280, harp) == 0
+    assert note_for_length(60, 1280, harp) == harp.note_count - 1
+    assert note_for_length(900, 1280, harp) < note_for_length(300, 1280, harp)
+
+
+def test_crossing():
+    a, b = np.array([5.0, -5.0]), np.array([5.0, 5.0])
+    assert crossing(a, b, np.array([0.0, 0.0]), np.array([10.0, 0.0])) == pytest.approx(0.5)
+    assert crossing(a, b, np.array([0.0, 10.0]), np.array([10.0, 10.0])) is None
+
+
+def test_pinch_then_release_leaves_a_string(settings):
+    harp = Harp(settings.harp, longest=1280)
+    pinched = [make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)]
+    harp.update(pinched, 0.0)
+    assert harp.draft is not None
+    harp.update([make_hand("Left", (200, 300), False), pinched[1]], 0.03)
+    assert harp.draft is None
+    assert len(harp.strings) == 1
+
+
+def test_short_pinch_makes_no_string(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.update([make_hand("Left", (500, 300), True), make_hand("Right", (530, 300), True)], 0.0)
+    harp.update([], 0.03)
+    assert not harp.strings
+
+
+def test_flick_plays_the_string_once(strung_harp):
+    strung_harp.update([make_hand("Right", (500, 200), False)], 0.1)
+    plucks = strung_harp.update([make_hand("Right", (500, 400), False)], 0.15)
+    assert len(plucks) == 1
+    assert plucks[0].speed == pytest.approx(200 / 0.05)
+    assert 0 < plucks[0].velocity <= 1
+
+
+def test_slow_drift_does_not_play(strung_harp):
+    strung_harp.update([make_hand("Right", (500, 299), False)], 1.0)
+    assert not strung_harp.update([make_hand("Right", (500, 301), False)], 2.0)

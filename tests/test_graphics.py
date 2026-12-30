@@ -1,0 +1,38 @@
+"""Particles and frame composition."""
+
+import numpy as np
+from conftest import make_hand
+
+from airharp.graphics.particles import ParticleSystem
+from airharp.graphics.scene import Scene
+from airharp.instrument.harp import Pluck
+
+
+def test_particles_spawn_fall_and_expire(settings):
+    particles = ParticleSystem(settings.particles, np.random.default_rng(0))
+    particles.emit_along(np.array([0.0, 100.0]), np.array([200.0, 100.0]), 50, (255, 0, 0))
+    assert len(particles) == 50
+    start_y = particles.position[:, 1].mean()
+    particles.update(0.3)
+    assert particles.position[:, 1].mean() > start_y
+    particles.update(settings.particles.lifetime)
+    assert len(particles) == 0
+
+
+def test_particles_respect_capacity(settings):
+    particles = ParticleSystem(settings.particles)
+    for _ in range(20):
+        particles.emit_along(np.zeros(2), np.array([100.0, 0.0]), 500, (0, 255, 0))
+    assert len(particles) == settings.particles.capacity
+
+
+def test_pluck_throws_sparks_and_frame_is_drawn(settings, strung_harp):
+    scene = Scene(settings.particles)
+    string = strung_harp.strings[0]
+    scene.update(strung_harp, [], 0.0)
+    scene.update(strung_harp, [Pluck(string=string, speed=4000, velocity=1.0)], 0.03)
+    assert len(scene.particles) >= settings.particles.per_pluck
+    assert scene.log[-1] == "flick 4000 px/s"
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    scene.draw(frame, [make_hand("Right", (500, 500), False)], strung_harp, 0.05)
+    assert frame.any()
