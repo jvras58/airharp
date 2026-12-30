@@ -11,7 +11,7 @@ from airharp.composer.agent import build_model
 from airharp.composer.phrase import Phrase, PhraseNote, StringLayout
 from airharp.composer.studio import Studio
 from airharp.composer.talk import TalkBox
-from airharp.composer.worker import MEMORY_RUNS, REPLY_SECONDS, THINKING, Composer
+from airharp.composer.worker import MAX_TOKENS, MEMORY_RUNS, REPLY_SECONDS, THINKING, Composer
 from airharp.config.settings import ComposerSettings
 from airharp.graphics.overlay import draw_talk, plain
 from airharp.graphics.scene import Scene
@@ -211,9 +211,9 @@ def test_caption_shows_thinking_then_the_reply_for_a_while(studio):
 
 
 def test_reasoning_effort_is_sent_only_when_set(studio):
-    assert Composer(scripted(), studio).model_settings is None
-    settings = Composer(scripted(), studio, "low").model_settings
-    assert settings == {"openai_reasoning_effort": "low"}
+    assert Composer(scripted(), studio).model_settings == {"max_tokens": MAX_TOKENS}
+    settings = Composer(scripted(), studio, "high").model_settings
+    assert settings == {"max_tokens": MAX_TOKENS, "openai_reasoning_effort": "high"}
 
 
 def test_talk_box_draws_accented_text_without_breaking():
