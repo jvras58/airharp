@@ -56,10 +56,16 @@ class Hand(BaseModel):
 
 
 def download_model(url: str, path: Path) -> Path:
-    """Fetch the hand landmarker model on first run."""
+    """Fetch the hand landmarker model on first run.
+
+    It downloads to a side file and is renamed only when complete, so an interrupted download
+    is retried on the next run instead of leaving a broken model in place.
+    """
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, path)
+        partial = path.with_suffix(".part")
+        urllib.request.urlretrieve(url, partial)
+        partial.replace(path)
     return path
 
 
