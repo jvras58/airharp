@@ -7,6 +7,7 @@ from conftest import make_fist, make_hand
 from airharp.instrument.geometry import crossing, distance_to_segment, normal
 from airharp.instrument.harp import Harp
 from airharp.instrument.scale import note_for_length, note_frequency
+from airharp.tracking.hands import Hand
 
 
 def test_scale_spans_24_notes_from_c2(settings):
@@ -69,6 +70,27 @@ def test_only_the_builder_hand_makes_strings_in_one_hand_mode(settings):
     harp.one_hand = True
     harp.update([make_hand("Left", (200, 300), True), make_hand("Left", (900, 300), True)], 0.0)
     assert harp.draft is None
+
+
+def test_a_hand_labelled_with_the_builder_side_does_not_steal_the_draft(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.one_hand = True
+    harp.update([make_hand("Right", (200, 300), True)], 0.0)
+    harp.update([make_hand("Right", (700, 300), True)], 0.03)
+    harp.update([make_hand("Right", (700, 300), True), make_hand("Right", (300, 600), True)], 0.06)
+    assert harp.draft.end.tolist() == [700, 300]
+
+
+def test_the_holding_hand_does_not_pluck_its_own_draft(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.one_hand = True
+    harp.update([make_hand("Right", (200, 300), True)], 0.0)
+    holding = make_hand("Right", (900, 300), True)
+    harp.update([holding], 0.03)
+    above, below = holding.points.copy(), holding.points.copy()
+    above[12], below[12] = (550, 200), (550, 400)
+    harp.update([Hand(side="Right", points=above)], 0.06)
+    assert harp.update([Hand(side="Right", points=below)], 0.09) == []
 
 
 def test_a_brief_tracking_loss_keeps_the_grip(settings):

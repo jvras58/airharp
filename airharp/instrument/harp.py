@@ -81,17 +81,21 @@ class Harp:
         anchoring one end and dragging the other. It is kept as soon as a holding hand lets go.
         A hand keeps its grip until it opens past pinch_release or is lost by the tracker for
         longer than release_delay, so a frame or two of bad tracking does not drop the string.
+        Frames where two pinching hands share a side count as no pinch, like for plucks.
         """
         settings = self.settings
         needed = 1 if self.one_hand else 2
-        pinches = {
-            hand.side: hand.pinch_point
+        pinching = [
+            hand
             for hand in hands
             if not self.is_eraser(hand)
             and (not self.one_hand or hand.side == settings.builder_hand)
             and hand.pinch_ratio
             < (settings.pinch_release if hand.side in self.grips else settings.pinch_start)
-        }
+        ]
+        if sides_clash(pinching):
+            pinching = []
+        pinches = {hand.side: hand.pinch_point for hand in pinching}
         self.held_at.update(dict.fromkeys(pinches, now))
         self.grips = {
             side: end
