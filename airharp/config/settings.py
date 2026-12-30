@@ -6,7 +6,7 @@ Example: AIRHARP_CAMERA__INDEX=1 AIRHARP_SYNTH__DECAY=0.998 uv run main.py
 from pathlib import Path
 from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,6 +76,20 @@ class DisplaySettings(BaseModel):
     show_menu: bool = True
 
 
+class ComposerSettings(BaseModel):
+    """The composer agent talks to any OpenAI-compatible API; it stays off until a model is set.
+
+    Leave base_url empty for OpenAI itself, or point it at another server
+    (Ollama: http://localhost:11434/v1, LM Studio: http://localhost:1234/v1).
+    """
+
+    model: str | None = None
+    base_url: str | None = None
+    api_key: SecretStr | None = None
+    recent_notes: int = Field(32, gt=0)
+    max_phrase_notes: int = Field(64, gt=0)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="AIRHARP_",
@@ -90,3 +104,4 @@ class Settings(BaseSettings):
     synth: SynthSettings = SynthSettings()
     particles: ParticleSettings = ParticleSettings()
     display: DisplaySettings = DisplaySettings()
+    composer: ComposerSettings = ComposerSettings()

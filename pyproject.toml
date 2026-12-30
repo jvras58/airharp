@@ -7,6 +7,7 @@ dependencies = [
     "numpy>=2.6.0",
     "opencv-contrib-python>=5.1.0.95",
     "pydantic>=2.14.4",
+    "pydantic-ai-slim[openai]>=2.85.0",
     "pydantic-settings>=2.16.4",
     "sounddevice>=0.5.6",
 ]

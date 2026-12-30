@@ -44,6 +44,7 @@ Na primeira execução, o modelo `hand_landmarker.task` (cerca de 8 MB) é baixa
 | `h` | mostra ou esconde o esqueleto das mãos |
 | `p` | mostra ou esconde o painel de log |
 | `m` | mostra ou esconde o menu de teclas |
+| `a` | pede ao agente para continuar o que você tocou (com o agente ligado) |
 | `q` / `Esc` | sai |
 
 ## Configuração
@@ -68,6 +69,29 @@ cp .env.example .env
 | `SYNTH` | `SAMPLE_RATE`, `DECAY`, `MAX_SECONDS`, `BLOCK_SIZE` |
 | `PARTICLES` | `PER_PLUCK`, `IDLE_RATE`, `GRAVITY`, `LIFETIME`, `CAPACITY` |
 | `DISPLAY` | `SHOW_HANDS`, `SHOW_PANEL`, `SHOW_MENU` |
+| `COMPOSER` | `MODEL`, `BASE_URL`, `API_KEY`, `RECENT_NOTES`, `MAX_PHRASE_NOTES` |
+
+## Agente de composição
+
+Um agente feito com [Pydantic AI](https://ai.pydantic.dev/) ajuda a compor na escala da harpa. Ele funciona com qualquer API compatível com OpenAI: a própria OpenAI, ou um servidor local como Ollama ou LM Studio. Fica desligado até você escolher um modelo no `.env`:
+
+```bash
+# OpenAI
+AIRHARP_COMPOSER__MODEL=gpt-4.1-mini
+AIRHARP_COMPOSER__API_KEY=sk-...
+
+# ou Ollama, local e sem chave
+AIRHARP_COMPOSER__MODEL=llama3.1
+AIRHARP_COMPOSER__BASE_URL=http://localhost:11434/v1
+```
+
+Com o agente ligado:
+
+- **Converse pelo terminal** onde o app está rodando: "monta uma harpa para uma melodia triste", "toca uma frase que suba devagar".
+- **Aperte `a`** na janela para ele ouvir o que você acabou de tocar e responder com uma frase.
+- A tecla `a` acende no menu enquanto o agente está pensando.
+
+O agente tem quatro ferramentas: ler as notas que você tocou, ver as cordas na tela, tocar uma frase pelo sintetizador e criar cordas no tamanho certo para cada nota. Ele lembra da conversa enquanto o app está aberto.
 
 ## Estrutura
 
@@ -75,6 +99,11 @@ cp .env.example .env
 main.py                       ponto de entrada e loop principal
 airharp/
   config/settings.py          configuração (pydantic-settings)
+  composer/
+    phrase.py                 modelos de nota, frase e layout de cordas
+    studio.py                 estado compartilhado entre o agente e o loop principal
+    agent.py                  agente Pydantic AI e suas ferramentas
+    worker.py                 thread do agente, terminal e tecla a
   tracking/hands.py           detecção das mãos e modelo Hand
   instrument/
     scale.py                  escala e comprimento → nota

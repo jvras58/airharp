@@ -1,16 +1,20 @@
 """Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
 
 Keys: e turns the fist eraser on or off, c clears the strings, h shows or hides the hand
-skeletons, p the log panel, m the key menu, q or Esc quits.
+skeletons, p the log panel, m the key menu, q or Esc quits. With a composer model configured,
+a asks the agent to continue what you played, and any line typed in the terminal is a request.
 """
 
 import time
 
 import cv2
 
+from airharp.composer.studio import AGENT_VELOCITY
+from airharp.composer.worker import CONTINUE_PROMPT, start_composer
 from airharp.config.settings import Settings
 from airharp.graphics.scene import Scene
 from airharp.instrument.harp import Harp
+from airharp.instrument.scale import note_frequency
 from airharp.sound.mixer import Mixer
 from airharp.sound.synth import pluck
 from airharp.tracking.hands import HandTracker
@@ -22,6 +26,7 @@ ERASER_KEY = ord("e")
 HANDS_KEY = ord("h")
 PANEL_KEY = ord("p")
 MENU_KEY = ord("m")
+AGENT_KEY = ord("a")
 
 
 def open_camera(settings: Settings) -> cv2.VideoCapture:
@@ -38,6 +43,10 @@ def run(settings: Settings) -> None:
     tracker = HandTracker(settings.tracking)
     harp = Harp(settings.harp, longest=camera.get(cv2.CAP_PROP_FRAME_WIDTH))
     scene = Scene(settings.particles, settings.display)
+    composer = start_composer(settings, camera.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    scene.agent_enabled = composer is not None
+    if composer:
+        print("composer ready: type a request here, or press a in the window to continue you")
     try:
         with Mixer(settings.synth) as mixer:
             while True:
@@ -51,6 +60,13 @@ def run(settings: Settings) -> None:
                 plucks = harp.update(hands, now)
                 for event in plucks:
                     mixer.play(pluck(event.string.frequency, event.velocity, settings.synth))
+                    if composer:
+                        composer.studio.record(event.string.note, now)
+                if composer:
+                    for note in composer.studio.step(harp, now):
+                        frequency = note_frequency(note, settings.harp)
+                        mixer.play(pluck(frequency, AGENT_VELOCITY, settings.synth))
+                    scene.agent_busy = composer.busy
                 scene.update(harp, plucks, now)
                 scene.draw(frame, hands, harp, now)
                 cv2.imshow(WINDOW, frame)
@@ -67,6 +83,8 @@ def run(settings: Settings) -> None:
                     scene.show_panel = not scene.show_panel
                 if key == MENU_KEY:
                     scene.show_menu = not scene.show_menu
+                if key == AGENT_KEY and composer:
+                    composer.ask(CONTINUE_PROMPT)
     finally:
         tracker.close()
         camera.release()
