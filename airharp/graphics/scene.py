@@ -77,7 +77,7 @@ class Scene:
             overlay.draw_hands(frame, hands)
         if self.show_panel:
             overlay.draw_panel(frame, hands, self.log)
-        overlay.draw_talk(frame, self.talk, self.agent_caption)
+        overlay.draw_talk(frame, self.talk, self.agent_caption, self.show_panel)
         if self.show_menu:
             overlay.draw_menu(frame, self.menu(harp))
 

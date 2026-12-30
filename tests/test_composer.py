@@ -11,9 +11,17 @@ from airharp.composer.agent import build_model
 from airharp.composer.phrase import Phrase, PhraseNote, StringLayout
 from airharp.composer.studio import Studio
 from airharp.composer.talk import TalkBox
-from airharp.composer.worker import MAX_TOKENS, MEMORY_RUNS, REPLY_SECONDS, THINKING, Composer
+from airharp.composer.worker import (
+    CONTINUE_LABEL,
+    CONTINUE_PROMPT,
+    MAX_TOKENS,
+    MEMORY_RUNS,
+    REPLY_SECONDS,
+    THINKING,
+    Composer,
+)
 from airharp.config.settings import ComposerSettings
-from airharp.graphics.overlay import draw_talk, plain
+from airharp.graphics.overlay import PANEL_WIDTH, TALK_LINES, draw_talk, plain
 from airharp.graphics.scene import Scene
 from airharp.instrument.harp import Harp
 from airharp.instrument.scale import length_for_note, note_for_length, note_frequency, note_name
@@ -224,7 +232,7 @@ def test_talk_box_ignores_an_empty_request():
 def test_caption_shows_thinking_then_the_reply_for_a_while(studio):
     composer = Composer(scripted(), studio)
     assert composer.caption(0.0) == ""
-    composer.busy, composer.prompt = True, "toca"
+    composer.busy, composer.label = True, "toca"
     assert composer.caption(0.0) == f"{THINKING}     toca"
     assert composer.caption(1.0) == f"{THINKING}..   toca"
     composer.busy, composer.reply, composer.replied_at = False, "toquei C3", 10.0
@@ -242,6 +250,23 @@ def test_composer_takes_one_request_at_a_time(studio):
     assert not composer.ready
 
 
+def test_talk_box_keeps_clear_of_the_panel_and_the_top(settings):
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    frame[:] = 200
+    draw_talk(frame, None, "uma resposta bem longa " * 200, True)
+    darkened = np.flatnonzero((frame[:, :, 0] < 100).any(axis=1))
+    assert frame[:, 1280 - PANEL_WIDTH - 10 :].min() == 200
+    assert darkened.min() > 720 - 56 - 20 - TALK_LINES * 24 - 20
+
+
+def test_continue_request_shows_a_short_label(studio):
+    composer = Composer(scripted(ModelResponse(parts=[TextPart("ok")])), studio)
+    composer.ask(CONTINUE_PROMPT, CONTINUE_LABEL)
+    assert composer.prompts.get_nowait() == (CONTINUE_PROMPT, CONTINUE_LABEL)
+    composer.ask("toca")
+    assert composer.prompts.get_nowait() == ("toca", "toca")
+
+
 def test_reasoning_effort_is_sent_only_when_set(studio):
     assert Composer(scripted(), studio).model_settings == {"max_tokens": MAX_TOKENS}
     settings = Composer(scripted(), studio, "high").model_settings
@@ -250,6 +275,6 @@ def test_reasoning_effort_is_sent_only_when_set(studio):
 
 def test_talk_box_draws_accented_text_without_breaking():
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
-    draw_talk(frame, "melodia alegre", "Toquei Dó, Ré e Mi bemol, terminando em Dó. " * 5)
+    draw_talk(frame, "melodia alegre", "Toquei Dó, Ré e Mi bemol, terminando em Dó. " * 5, False)
     assert plain("Dó ré ção") == "Do re cao"
     assert frame.any()

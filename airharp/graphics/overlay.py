@@ -23,7 +23,7 @@ DIM = (130, 130, 130)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 PANEL_WIDTH, ROW = 300, 22
 MENU_HEIGHT, KEY_SIZE, KEY_GAP, ITEM_GAP, PADDING = 36, 22, 6, 18, 10
-TALK_ROW, TALK_WRAP = 24, 100
+TALK_ROW, TALK_LINES, TALK_CHAR = 24, 4, 9
 
 
 def draw_hands(frame: np.ndarray, hands: Iterable[Hand]) -> None:
@@ -82,16 +82,22 @@ def plain(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
 
 
-def draw_talk(frame: np.ndarray, typing: str | None, reply: str) -> None:
-    """The agent's reply, wrapped, and the request being typed, in a box above the key menu."""
-    lines = [(line, TEXT) for line in textwrap.wrap(plain(reply), TALK_WRAP)]
+def draw_talk(frame: np.ndarray, typing: str | None, reply: str, beside_panel: bool) -> None:
+    """The request being typed and the last lines of the agent's reply, above the key menu.
+
+    The box stops short of the tracking panel when it is shown, and wraps text to its width at
+    about TALK_CHAR pixels per character.
+    """
+    right = frame.shape[1] - 10 - (PANEL_WIDTH + 10 if beside_panel else 0)
+    wrap = max(1, (right - 10 - 2 * PADDING) // TALK_CHAR)
+    lines = [(line, TEXT) for line in textwrap.wrap(plain(reply), wrap)[-TALK_LINES:]]
     if typing is not None:
         lines.append((f"> {plain(typing)}_", KEY_ON))
     if not lines:
         return
     height = len(lines) * TALK_ROW + PADDING
     bottom = frame.shape[0] - MENU_HEIGHT - 20
-    box = frame[bottom - height : bottom, 10 : frame.shape[1] - 10]
+    box = frame[bottom - height : bottom, 10:right]
     box[:] = (box * 0.3).astype(np.uint8)
     for index, (line, color) in enumerate(lines):
         y = bottom - height + (index + 1) * TALK_ROW

@@ -23,6 +23,7 @@ from airharp.composer.studio import Studio
 from airharp.config.settings import Settings
 
 CONTINUE_PROMPT = "Continue what I just played: listen with recent_notes and answer with a phrase."
+CONTINUE_LABEL = "continuing what you played"
 REPLY_SECONDS = 15.0
 MAX_TOKENS = 4096
 MEMORY_RUNS = 4
@@ -36,10 +37,10 @@ class Composer:
         self.model_settings = OpenAIChatModelSettings(max_tokens=MAX_TOKENS)
         if reasoning_effort:
             self.model_settings["openai_reasoning_effort"] = reasoning_effort
-        self.prompts: queue.Queue[str] = queue.Queue()
+        self.prompts: queue.Queue[tuple[str, str]] = queue.Queue()
         self.runs: deque[list[ModelMessage]] = deque(maxlen=MEMORY_RUNS)
         self.busy = False
-        self.prompt = ""
+        self.label = ""
         self.reply = ""
         self.replied_at = float("-inf")
 
@@ -52,14 +53,15 @@ class Composer:
         dozens of them and spend a free tier's daily quota."""
         return not self.busy and self.prompts.empty()
 
-    def ask(self, prompt: str) -> None:
-        self.prompts.put(prompt)
+    def ask(self, prompt: str, label: str | None = None) -> None:
+        """Queue a request; the window shows label while it runs, the prompt itself by default."""
+        self.prompts.put((prompt, label or prompt))
 
     def caption(self, now: float) -> str:
         """What the window shows: what the agent is working on, or its latest reply for a while."""
         if self.busy:
             dots = "." * (int(now * 2) % 4)
-            return f"{THINKING}{dots:<3}  {self.prompt}"
+            return f"{THINKING}{dots:<3}  {self.label}"
         return self.reply if now - self.replied_at < REPLY_SECONDS else ""
 
     def respond(self, prompt: str) -> str:
@@ -79,8 +81,8 @@ class Composer:
 
     def serve(self) -> None:
         while True:
-            prompt = self.prompts.get()
-            self.prompt, self.busy = prompt, True
+            prompt, self.label = self.prompts.get()
+            self.busy = True
             try:
                 reply = self.respond(prompt)
             except Exception as error:

@@ -12,7 +12,7 @@ import cv2
 
 from airharp.composer.studio import AGENT_VELOCITY
 from airharp.composer.talk import TalkBox
-from airharp.composer.worker import CONTINUE_PROMPT, start_composer
+from airharp.composer.worker import CONTINUE_LABEL, CONTINUE_PROMPT, start_composer
 from airharp.config.settings import Settings
 from airharp.graphics.scene import Scene
 from airharp.instrument.harp import Harp
@@ -95,7 +95,7 @@ def run(settings: Settings) -> None:
                 if key == MENU_KEY:
                     scene.show_menu = not scene.show_menu
                 if key == AGENT_KEY and composer and composer.ready:
-                    composer.ask(CONTINUE_PROMPT)
+                    composer.ask(CONTINUE_PROMPT, CONTINUE_LABEL)
                 if key == TALK_KEY and composer and composer.ready:
                     talk.start()
     finally:
