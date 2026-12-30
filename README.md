@@ -9,7 +9,7 @@ Uma harpa de ar tocada pela webcam. Faça uma pinça com as duas mãos para esti
 3. **Nota:** o comprimento da corda escolhe a nota, e corda mais longa soa mais grave. São 24 notas de uma escala de 5 notas (C, D, Eb, G, Ab), a partir de C2.
 4. **Tocar:** a corda toca quando a ponta de um dedo atravessa ela. A velocidade do dedo define o volume e o brilho do som.
    **Apagar:** ligue a borracha com a tecla `e`, feche a mão e passe o punho sobre a corda. Ela some soltando faíscas.
-5. **Som:** não usa samples. Cada corda é sintetizada com o algoritmo [Karplus-Strong](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis) (1983) em numpy e tocada ao vivo com `sounddevice`.
+5. **Som:** não usa samples. Cada nota é sintetizada em numpy e tocada ao vivo com `sounddevice`. A tecla `s` troca o timbre: harpa com [Karplus-Strong](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis) (1983), teclado e sino com [síntese FM](https://en.wikipedia.org/wiki/Frequency_modulation_synthesis) (o teclado no estilo do piano elétrico do Yamaha DX7) e marimba com síntese modal, uma soma de senoides nas frequências da lâmina.
 6. **Gráficos:** OpenCV desenha as cordas com brilho e o nome da nota em cima de cada uma (também na que você está esticando), a vibração depois de cada toque, as faíscas e o painel de rastreamento.
 
 ## Requisitos
@@ -41,6 +41,7 @@ Na primeira execução, o modelo `hand_landmarker.task` (cerca de 8 MB) é baixa
 | Tecla | Ação |
 |-------|------|
 | `e` | liga ou desliga a borracha |
+| `s` | troca o timbre: harpa, teclado, sino, marimba |
 | `o` | liga ou desliga o modo de uma mão: só a mão de criar (`BUILDER_HAND`, direita por padrão) faz cordas |
 | `c` | apaga todas as cordas |
 | `h` | mostra ou esconde o esqueleto das mãos |
@@ -122,7 +123,7 @@ airharp/
     geometry.py               cruzamento de segmentos
     harp.py                   cordas, pinça, toques e borracha
   sound/
-    synth.py                  síntese Karplus-Strong
+    synth.py                  timbres: harpa, teclado, sino e marimba
     mixer.py                  saída de áudio com várias vozes
   graphics/
     strings.py                cordas com brilho, vibração e nome da nota

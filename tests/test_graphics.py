@@ -69,6 +69,7 @@ def test_menu_lights_the_keys_that_are_on(settings, strung_harp):
     assert menu == {
         "e": False,
         "o": False,
+        "s": True,
         "c": True,
         "h": True,
         "p": True,

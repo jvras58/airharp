@@ -30,6 +30,7 @@ class Scene:
         self.show_hands = display.show_hands
         self.show_panel = display.show_panel
         self.show_menu = display.show_menu
+        self.timbre = "harp"
         self.agent_enabled = False
         self.agent_busy = False
         self.agent_caption = ""
@@ -92,6 +93,7 @@ class Scene:
         return [
             ("e", "eraser", harp.eraser_on),
             ("o", "one hand", harp.one_hand),
+            ("s", self.timbre, True),
             ("c", "clear", True),
             ("h", "hands", self.show_hands),
             ("p", "panel", self.show_panel),
