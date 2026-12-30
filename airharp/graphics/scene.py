@@ -1,0 +1,61 @@
+"""Composes a frame: bloom from strings and sparks, crisp strings on top, then the overlay."""
+
+from collections import deque
+
+import cv2
+import numpy as np
+
+from airharp.config.settings import ParticleSettings
+from airharp.graphics import overlay, strings
+from airharp.graphics.particles import ParticleSystem
+from airharp.instrument.harp import Harp, Pluck
+from airharp.tracking.hands import Hand
+
+BLOOM = 9
+DRAFT_COLOR = (255, 255, 255)
+
+
+def bloom(layer: np.ndarray) -> np.ndarray:
+    """Blur at half size and scale back up: same soft glow for a quarter of the work."""
+    small = cv2.resize(layer, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    blurred = cv2.GaussianBlur(small, (0, 0), BLOOM / 2)
+    return cv2.resize(blurred, (layer.shape[1], layer.shape[0]), interpolation=cv2.INTER_LINEAR)
+
+
+class Scene:
+    def __init__(self, settings: ParticleSettings, log_size: int = 10) -> None:
+        self.settings = settings
+        self.particles = ParticleSystem(settings)
+        self.log: deque[str] = deque(maxlen=log_size)
+        self.last_time: float | None = None
+
+    def update(self, harp: Harp, plucks: list[Pluck], now: float) -> None:
+        elapsed = 0.0 if self.last_time is None else now - self.last_time
+        self.last_time = now
+        for pluck in plucks:
+            string = pluck.string
+            count = round(self.settings.per_pluck * pluck.velocity)
+            color = strings.string_color(string)
+            self.particles.emit_along(string.start, string.end, count, color, pluck.velocity + 0.3)
+            self.log.append(f"flick {pluck.speed:.0f} px/s")
+        for string in harp.strings:
+            color = strings.string_color(string)
+            self.particles.emit_rate(
+                string.start, string.end, self.settings.idle_rate, elapsed, color
+            )
+        if harp.draft is not None:
+            self.particles.emit_rate(*harp.draft, self.settings.draft_rate, elapsed, DRAFT_COLOR)
+        self.particles.update(elapsed)
+
+    def draw(self, frame: np.ndarray, hands: list[Hand], harp: Harp, now: float) -> None:
+        sparks = np.zeros_like(frame)
+        self.particles.draw(sparks)
+        glow = sparks.copy()
+        strings.draw_glow(glow, harp.strings, now)
+        if harp.draft is not None:
+            strings.draw_draft(glow, harp.draft)
+        frame[:] = cv2.add(frame, bloom(glow))
+        strings.draw_core(frame, harp.strings, now)
+        frame[:] = cv2.add(frame, sparks)
+        overlay.draw_hands(frame, hands)
+        overlay.draw_panel(frame, hands, self.log)
