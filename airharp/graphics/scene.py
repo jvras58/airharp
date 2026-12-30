@@ -38,6 +38,10 @@ class Scene:
             color = strings.string_color(string)
             self.particles.emit_along(string.start, string.end, count, color, pluck.velocity + 0.3)
             self.log.append(f"flick {pluck.speed:.0f} px/s")
+        for string in harp.erased:
+            color = strings.string_color(string)
+            self.particles.emit_along(string.start, string.end, self.settings.per_pluck, color)
+            self.log.append(f"erase {string.frequency:.0f} Hz")
         for string in harp.strings:
             color = strings.string_color(string)
             self.particles.emit_rate(
@@ -58,4 +62,5 @@ class Scene:
         strings.draw_core(frame, harp.strings, now)
         frame[:] = cv2.add(frame, sparks)
         overlay.draw_hands(frame, hands)
+        overlay.draw_erasers(frame, harp.erasers)
         overlay.draw_panel(frame, hands, self.log)

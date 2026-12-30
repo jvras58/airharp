@@ -40,6 +40,7 @@ class HarpSettings(BaseModel):
     min_speed: float = Field(150.0, ge=0)
     full_speed: float = Field(4000.0, gt=0)
     string_edge: float = Field(0.04, ge=0, lt=0.5)
+    eraser_radius: float = Field(1.0, gt=0)
 
     @model_validator(mode="after")
     def check_pinch(self) -> Self:

@@ -14,6 +14,8 @@ from airharp.config.settings import TrackingSettings
 
 WRIST, THUMB_TIP, INDEX_TIP, MIDDLE_BASE = 0, 4, 8, 9
 FINGERTIPS = (4, 8, 12, 16, 20)
+PALM = (0, 5, 9, 13, 17)
+FINGER_JOINTS = ((8, 6), (12, 10), (16, 14), (20, 18))
 CONNECTIONS = tuple((c.start, c.end) for c in vision.HandLandmarksConnections.HAND_CONNECTIONS)
 
 
@@ -26,10 +28,27 @@ class Hand(BaseModel):
     points: np.ndarray
 
     @property
+    def palm_size(self) -> float:
+        return float(np.linalg.norm(self.points[WRIST] - self.points[MIDDLE_BASE]))
+
+    @property
+    def palm_center(self) -> np.ndarray:
+        return self.points[list(PALM)].mean(axis=0)
+
+    @property
+    def is_fist(self) -> bool:
+        """All four fingers curled: each tip is closer to the wrist than its middle joint."""
+        wrist = self.points[WRIST]
+        return all(
+            np.linalg.norm(self.points[tip] - wrist) < np.linalg.norm(self.points[joint] - wrist)
+            for tip, joint in FINGER_JOINTS
+        )
+
+    @property
     def pinch_ratio(self) -> float:
         """Thumb-to-index distance relative to palm size, so it works at any distance."""
-        palm = np.linalg.norm(self.points[WRIST] - self.points[MIDDLE_BASE])
-        return float(np.linalg.norm(self.points[THUMB_TIP] - self.points[INDEX_TIP]) / palm)
+        distance = np.linalg.norm(self.points[THUMB_TIP] - self.points[INDEX_TIP])
+        return float(distance / self.palm_size)
 
     @property
     def pinch_point(self) -> np.ndarray:

@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-from conftest import make_hand
+from conftest import make_fist, make_hand
 
-from airharp.instrument.geometry import crossing
+from airharp.instrument.geometry import crossing, distance_to_segment
 from airharp.instrument.harp import Harp
 from airharp.instrument.scale import note_for_length, note_frequency
 
@@ -59,3 +59,36 @@ def test_flick_plays_the_string_once(strung_harp):
 def test_slow_drift_does_not_play(strung_harp):
     strung_harp.update([make_hand("Right", (500, 299), False)], 1.0)
     assert not strung_harp.update([make_hand("Right", (500, 301), False)], 2.0)
+
+
+def test_distance_to_segment():
+    a, b = np.array([0.0, 0.0]), np.array([10.0, 0.0])
+    assert distance_to_segment(np.array([5.0, 3.0]), a, b) == pytest.approx(3.0)
+    assert distance_to_segment(np.array([14.0, 3.0]), a, b) == pytest.approx(5.0)
+
+
+def test_fist_is_detected():
+    assert make_fist("Right", (500, 300)).is_fist
+    assert not make_hand("Right", (500, 300), False).is_fist
+
+
+def test_fist_erases_only_the_string_it_touches(strung_harp):
+    strung_harp.add_string(np.array([200.0, 600.0]), np.array([900.0, 600.0]))
+    kept = strung_harp.strings[1]
+    strung_harp.update([make_fist("Right", (500, 300))], 0.1)
+    assert len(strung_harp.erased) == 1
+    assert strung_harp.strings == [kept]
+    assert len(strung_harp.erasers) == 1
+
+
+def test_fist_sweep_erases_without_playing(strung_harp):
+    strung_harp.update([make_fist("Right", (500, 150))], 0.1)
+    plucks = strung_harp.update([make_fist("Right", (500, 450))], 0.15)
+    assert not plucks
+    assert not strung_harp.strings
+
+
+def test_two_fists_do_not_start_a_string(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.update([make_fist("Left", (200, 300)), make_fist("Right", (900, 300))], 0.0)
+    assert harp.draft is None

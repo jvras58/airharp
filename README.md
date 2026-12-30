@@ -8,6 +8,7 @@ Uma harpa de ar tocada pela webcam. Faça uma pinça com as duas mãos para esti
 2. **Criar corda:** faça a pinça com as duas mãos para começar uma corda. Quando soltar, ela fica parada no ar.
 3. **Nota:** o comprimento da corda escolhe a nota, e corda mais longa soa mais grave. São 24 notas de uma escala de 5 notas (C, D, Eb, G, Ab), a partir de C2.
 4. **Tocar:** a corda toca quando a ponta de um dedo atravessa ela. A velocidade do dedo define o volume e o brilho do som.
+   **Apagar:** feche a mão e passe o punho sobre a corda. Ela some soltando faíscas.
 5. **Som:** não usa samples. Cada corda é sintetizada com o algoritmo [Karplus-Strong](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis) (1983) em numpy e tocada ao vivo com `sounddevice`.
 6. **Gráficos:** OpenCV desenha as cordas com brilho, a vibração depois de cada toque, as faíscas e o painel de rastreamento.
 
@@ -29,6 +30,12 @@ uv run main.py
 ```
 
 Na primeira execução, o modelo `hand_landmarker.task` (cerca de 8 MB) é baixado para `models/`.
+
+| Gesto | Ação |
+|-------|------|
+| pinça com as duas mãos, afastar e soltar | cria uma corda |
+| ponta do dedo atravessando a corda | toca |
+| punho fechado sobre a corda | apaga aquela corda |
 
 | Tecla | Ação |
 |-------|------|
@@ -53,7 +60,7 @@ cp .env.example .env
 |-------|----------|
 | `CAMERA` | `INDEX`, `WIDTH`, `HEIGHT`, `MIRROR` |
 | `TRACKING` | `DETECTION_CONFIDENCE`, `TRACKING_CONFIDENCE` |
-| `HARP` | `SCALE`, `NOTE_COUNT`, `BASE_FREQUENCY`, `PINCH_START`, `PINCH_RELEASE`, `MIN_SPEED`, `FULL_SPEED` |
+| `HARP` | `SCALE`, `NOTE_COUNT`, `BASE_FREQUENCY`, `PINCH_START`, `PINCH_RELEASE`, `MIN_SPEED`, `FULL_SPEED`, `ERASER_RADIUS` |
 | `SYNTH` | `SAMPLE_RATE`, `DECAY`, `MAX_SECONDS`, `BLOCK_SIZE` |
 | `PARTICLES` | `PER_PLUCK`, `IDLE_RATE`, `GRAVITY`, `LIFETIME`, `CAPACITY` |
 
@@ -67,14 +74,14 @@ airharp/
   instrument/
     scale.py                  escala e comprimento → nota
     geometry.py               cruzamento de segmentos
-    harp.py                   cordas, pinça e detecção de toques
+    harp.py                   cordas, pinça, toques e borracha
   sound/
     synth.py                  síntese Karplus-Strong
     mixer.py                  saída de áudio com várias vozes
   graphics/
     strings.py                cordas com brilho e vibração
     particles.py              sistema de faíscas
-    overlay.py                esqueleto da mão e painel de log
+    overlay.py                esqueleto da mão, anel da borracha e painel
     scene.py                  monta o quadro final com bloom
 tests/                        testes sem câmera nem placa de som
 ```

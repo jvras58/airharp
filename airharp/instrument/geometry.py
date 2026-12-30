@@ -16,6 +16,12 @@ def crossing(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> floa
     return None
 
 
+def distance_to_segment(point: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
+    ab = b - a
+    along = np.clip(np.dot(point - a, ab) / np.dot(ab, ab), 0.0, 1.0)
+    return float(np.linalg.norm(point - (a + ab * along)))
+
+
 def normal(start: np.ndarray, end: np.ndarray) -> np.ndarray:
     """Unit vector perpendicular to the segment."""
     direction = end - start

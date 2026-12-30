@@ -1,7 +1,7 @@
 """Particles and frame composition."""
 
 import numpy as np
-from conftest import make_hand
+from conftest import make_fist, make_hand
 
 from airharp.graphics.particles import ParticleSystem
 from airharp.graphics.scene import Scene
@@ -35,4 +35,17 @@ def test_pluck_throws_sparks_and_frame_is_drawn(settings, strung_harp):
     assert scene.log[-1] == "flick 4000 px/s"
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
     scene.draw(frame, [make_hand("Right", (500, 500), False)], strung_harp, 0.05)
+    assert frame.any()
+
+
+def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, strung_harp):
+    scene = Scene(settings.particles)
+    scene.update(strung_harp, [], 0.0)
+    fist = make_fist("Right", (500, 300))
+    strung_harp.update([fist], 0.03)
+    scene.update(strung_harp, [], 0.03)
+    assert len(scene.particles) >= settings.particles.per_pluck
+    assert scene.log[-1].startswith("erase")
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    scene.draw(frame, [fist], strung_harp, 0.05)
     assert frame.any()

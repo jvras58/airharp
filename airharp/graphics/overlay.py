@@ -1,4 +1,4 @@
-"""Tracking overlay: hand skeletons and the live tracking log panel."""
+"""Tracking overlay: hand skeletons, eraser rings and the live tracking log panel."""
 
 from collections.abc import Iterable
 
@@ -11,6 +11,7 @@ BONE = (40, 40, 230)
 JOINT = (80, 230, 80)
 TITLE = (255, 255, 255)
 TEXT = (200, 200, 200)
+ERASER = (90, 90, 255)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 PANEL_WIDTH, ROW = 300, 22
 
@@ -22,6 +23,11 @@ def draw_hands(frame: np.ndarray, hands: Iterable[Hand]) -> None:
             cv2.line(frame, points[a], points[b], BONE, 2, cv2.LINE_AA)
         for point in points:
             cv2.circle(frame, point, 4, JOINT, -1, cv2.LINE_AA)
+
+
+def draw_erasers(frame: np.ndarray, erasers: Iterable[tuple[np.ndarray, float]]) -> None:
+    for center, radius in erasers:
+        cv2.circle(frame, center.astype(np.int32), int(radius), ERASER, 2, cv2.LINE_AA)
 
 
 def draw_panel(frame: np.ndarray, hands: list[Hand], log: Iterable[str]) -> None:

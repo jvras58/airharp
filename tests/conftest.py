@@ -16,6 +16,15 @@ def make_hand(side: str, center: tuple[float, float], pinched: bool) -> Hand:
     return Hand(side=side, points=points)
 
 
+def make_fist(side: str, center: tuple[float, float]) -> Hand:
+    """Fingertips curled back toward the wrist, closer to it than their middle joints."""
+    points = np.tile(np.array(center, dtype=float), (21, 1))
+    points[0] += (0, 100)
+    points[[6, 10, 14, 18]] += (0, -50)
+    points[[8, 12, 16, 20]] += (0, -10)
+    return Hand(side=side, points=points)
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings()
