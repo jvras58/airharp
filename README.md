@@ -10,7 +10,7 @@ Uma harpa de ar tocada pela webcam. Faça uma pinça com as duas mãos para esti
 4. **Tocar:** a corda toca quando a ponta de um dedo atravessa ela. A velocidade do dedo define o volume e o brilho do som.
    **Apagar:** ligue a borracha com a tecla `e`, feche a mão e passe o punho sobre a corda. Ela some soltando faíscas.
 5. **Som:** não usa samples. Cada corda é sintetizada com o algoritmo [Karplus-Strong](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis) (1983) em numpy e tocada ao vivo com `sounddevice`.
-6. **Gráficos:** OpenCV desenha as cordas com brilho, a vibração depois de cada toque, as faíscas e o painel de rastreamento.
+6. **Gráficos:** OpenCV desenha as cordas com brilho e o nome da nota em cima de cada uma (também na que você está esticando), a vibração depois de cada toque, as faíscas e o painel de rastreamento.
 
 ## Requisitos
 
@@ -125,7 +125,7 @@ airharp/
     synth.py                  síntese Karplus-Strong
     mixer.py                  saída de áudio com várias vozes
   graphics/
-    strings.py                cordas com brilho e vibração
+    strings.py                cordas com brilho, vibração e nome da nota
     particles.py              sistema de faíscas
     overlay.py                esqueleto da mão, anel da borracha e painel
     scene.py                  monta o quadro final com bloom

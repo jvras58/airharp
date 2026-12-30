@@ -5,6 +5,7 @@ from conftest import make_fist, make_hand
 
 from airharp.graphics.particles import ParticleSystem
 from airharp.graphics.scene import Scene
+from airharp.graphics.strings import draw_names
 from airharp.instrument.harp import Harp, Pluck
 
 
@@ -91,3 +92,11 @@ def test_menu_is_drawn_at_the_bottom(settings):
     scene.draw(frame, [], Harp(settings.harp, longest=1280), 0.0)
     assert frame[-50:].any()
     assert not frame[:-50].any()
+
+
+def test_each_string_is_named_just_above_it(strung_harp):
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    draw_names(frame, strung_harp.strings)
+    rows, columns = np.nonzero(frame.any(axis=2))
+    assert rows.max() < 300
+    assert 500 < columns.mean() < 600

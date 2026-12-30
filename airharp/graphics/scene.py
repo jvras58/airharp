@@ -71,6 +71,7 @@ class Scene:
         frame[:] = cv2.add(frame, bloom(glow))
         strings.draw_core(frame, harp.live, now)
         frame[:] = cv2.add(frame, sparks)
+        strings.draw_names(frame, harp.live)
         if harp.eraser_on:
             overlay.draw_eraser_badge(frame)
             overlay.draw_erasers(frame, harp.erasers)
