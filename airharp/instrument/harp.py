@@ -1,4 +1,8 @@
-"""The harp: strings drawn by pinching with both hands, plucked by fingertips, erased by a fist.
+"""The harp: strings drawn by pinching, plucked by fingertips, erased by a fist.
+
+A pinch holds one end of the draft string and drags it; a second hand can grab the other end.
+The draft is already a live string: its note follows its length and any hand not holding it
+can pluck it.
 
 The fist only erases while eraser mode is on, so a hand misread as a fist does no harm.
 Fingertips and fists are matched between frames by hand side; when the tracker labels two hands
@@ -23,10 +27,14 @@ class String(BaseModel):
 
     start: np.ndarray
     end: np.ndarray
-    note: int
-    frequency: float
+    note: int = 0
+    frequency: float = 0.0
     plucked_at: float = -1e9
     velocity: float = 0.0
+
+    @property
+    def length(self) -> float:
+        return float(np.linalg.norm(self.end - self.start))
 
 
 class Pluck(BaseModel):
@@ -44,7 +52,8 @@ class Harp:
         self.settings = settings
         self.longest = longest
         self.strings: list[String] = []
-        self.draft: tuple[np.ndarray, np.ndarray] | None = None
+        self.draft: String | None = None
+        self.grips: dict[str, int] = {}
         self.fingertips: dict[tuple[str, int], np.ndarray] = {}
         self.fists: dict[str, np.ndarray] = {}
         self.erasers: list[tuple[np.ndarray, float]] = []
@@ -59,23 +68,55 @@ class Harp:
         self.last_time = now
         return plucks
 
+    @property
+    def live(self) -> list[String]:
+        return self.strings if self.draft is None else [*self.strings, self.draft]
+
     def update_draft(self, hands: list[Hand]) -> None:
+        """Pinching hands hold the ends of the draft, keyed by hand side to the end they hold.
+
+        The first pinch anchors one end and drags the other; another pinch grabs a free end.
+        An end let go stays where it is, and the draft is kept once no hand holds it. A holding
+        hand keeps its grip until it opens past pinch_release.
+        """
         settings = self.settings
-        threshold = settings.pinch_start if self.draft is None else settings.pinch_release
-        pinching = [hand.pinch_ratio < threshold and not self.is_eraser(hand) for hand in hands]
-        if len(hands) == 2 and all(pinching):
-            self.draft = (hands[0].pinch_point, hands[1].pinch_point)
-        elif self.draft is not None:
-            self.add_string(*self.draft)
+        pinches = {
+            hand.side: hand.pinch_point
+            for hand in hands
+            if not self.is_eraser(hand)
+            and hand.pinch_ratio
+            < (settings.pinch_release if hand.side in self.grips else settings.pinch_start)
+        }
+        self.grips = {side: end for side, end in self.grips.items() if side in pinches}
+        if self.draft is not None and not self.grips:
+            self.keep(self.draft)
             self.draft = None
+        for side in sorted(pinches.keys() - self.grips.keys()):
+            if self.draft is None:
+                self.draft = String(start=pinches[side], end=pinches[side])
+                self.grips[side] = 1
+            elif free := {0, 1} - set(self.grips.values()):
+                self.grips[side] = free.pop()
+        if self.draft is None:
+            return
+        ends = [self.draft.start, self.draft.end]
+        for side, end in self.grips.items():
+            ends[end] = pinches[side]
+        self.draft.start, self.draft.end = ends
+        self.tune(self.draft)
+
+    def tune(self, string: String) -> String:
+        """Longer strings are lower."""
+        string.note = note_for_length(string.length, self.longest, self.settings)
+        string.frequency = note_frequency(string.note, self.settings)
+        return string
+
+    def keep(self, string: String) -> None:
+        if string.length >= self.settings.min_length:
+            self.strings.append(string)
 
     def add_string(self, start: np.ndarray, end: np.ndarray) -> None:
-        length = float(np.linalg.norm(end - start))
-        if length < self.settings.min_length:
-            return
-        note = note_for_length(length, self.longest, self.settings)
-        frequency = note_frequency(note, self.settings)
-        self.strings.append(String(start=start, end=end, note=note, frequency=frequency))
+        self.keep(self.tune(String(start=start, end=end)))
 
     def is_eraser(self, hand: Hand) -> bool:
         return self.eraser_on and hand.is_fist
@@ -112,6 +153,7 @@ class Harp:
             return []
         elapsed = now - self.last_time
         edge = self.settings.string_edge
+        live = self.live
         fastest: dict[int, float] = {}
         for key, tip in self.fingertips.items():
             if key not in previous:
@@ -119,13 +161,15 @@ class Harp:
             speed = float(np.linalg.norm(tip - previous[key]) / elapsed)
             if speed < self.settings.min_speed:
                 continue
-            for index, string in enumerate(self.strings):
+            for index, string in enumerate(live):
+                if string is self.draft and key[0] in self.grips:
+                    continue
                 where = crossing(previous[key], tip, string.start, string.end)
                 if where is not None and edge < where < 1 - edge:
                     fastest[index] = max(speed, fastest.get(index, 0.0))
         plucks = []
         for index, speed in fastest.items():
-            string = self.strings[index]
+            string = live[index]
             string.plucked_at = now
             string.velocity = min(speed / self.settings.full_speed, 1.0)
             plucks.append(Pluck(string=string, speed=speed, velocity=string.velocity))

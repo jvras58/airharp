@@ -1,4 +1,4 @@
-"""Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
+"""Air harp: pinch to stretch a string, flick a fingertip across it to play.
 
 Keys: e turns the fist eraser on or off, c clears the strings, h shows or hides the hand
 skeletons, p the log panel, m the key menu, q or Esc quits. With a composer model configured,

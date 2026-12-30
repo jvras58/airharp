@@ -29,11 +29,6 @@ def draw_glow(layer: np.ndarray, strings: list[String], now: float) -> None:
         cv2.polylines(layer, [points], False, string_color(string), 14, cv2.LINE_AA)
 
 
-def draw_draft(layer: np.ndarray, draft: tuple[np.ndarray, np.ndarray]) -> None:
-    start, end = (point.astype(np.int32) for point in draft)
-    cv2.line(layer, start, end, WHITE, 6, cv2.LINE_AA)
-
-
 def draw_core(frame: np.ndarray, strings: list[String], now: float) -> None:
     for string in strings:
         points = string_points(string, now).astype(np.int32)

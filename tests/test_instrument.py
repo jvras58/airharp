@@ -36,9 +36,33 @@ def test_pinch_then_release_leaves_a_string(settings):
     pinched = [make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)]
     harp.update(pinched, 0.0)
     assert harp.draft is not None
-    harp.update([make_hand("Left", (200, 300), False), pinched[1]], 0.03)
+    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (900, 300), False)], 0.03)
     assert harp.draft is None
     assert len(harp.strings) == 1
+
+
+def test_one_hand_drags_a_string_that_is_already_playable(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.update([make_hand("Right", (200, 300), True)], 0.0)
+    harp.update([make_hand("Right", (500, 300), True), make_hand("Left", (350, 200), False)], 0.1)
+    short_note = harp.draft.note
+    harp.update([make_hand("Right", (900, 300), True), make_hand("Left", (350, 200), False)], 0.2)
+    assert harp.draft.note < short_note
+    plucks = harp.update(
+        [make_hand("Right", (900, 300), True), make_hand("Left", (350, 400), False)], 0.25
+    )
+    assert [pluck.string for pluck in plucks] == [harp.draft]
+    harp.update([make_hand("Right", (900, 300), False)], 0.3)
+    assert harp.draft is None
+    assert len(harp.strings) == 1
+
+
+def test_letting_go_of_one_end_keeps_it_in_place(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.update([make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)], 0.0)
+    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (700, 300), True)], 0.1)
+    harp.update([make_hand("Left", (100, 500), False), make_hand("Right", (600, 300), True)], 0.2)
+    assert {tuple(harp.draft.start), tuple(harp.draft.end)} == {(200, 300), (600, 300)}
 
 
 def test_short_pinch_makes_no_string(settings):

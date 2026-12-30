@@ -57,18 +57,19 @@ class Scene:
                 string.start, string.end, self.settings.idle_rate, elapsed, color
             )
         if harp.draft is not None:
-            self.particles.emit_rate(*harp.draft, self.settings.draft_rate, elapsed, DRAFT_COLOR)
+            draft = harp.draft
+            self.particles.emit_rate(
+                draft.start, draft.end, self.settings.draft_rate, elapsed, DRAFT_COLOR
+            )
         self.particles.update(elapsed)
 
     def draw(self, frame: np.ndarray, hands: list[Hand], harp: Harp, now: float) -> None:
         sparks = np.zeros_like(frame)
         self.particles.draw(sparks)
         glow = sparks.copy()
-        strings.draw_glow(glow, harp.strings, now)
-        if harp.draft is not None:
-            strings.draw_draft(glow, harp.draft)
+        strings.draw_glow(glow, harp.live, now)
         frame[:] = cv2.add(frame, bloom(glow))
-        strings.draw_core(frame, harp.strings, now)
+        strings.draw_core(frame, harp.live, now)
         frame[:] = cv2.add(frame, sparks)
         if harp.eraser_on:
             overlay.draw_eraser_badge(frame)

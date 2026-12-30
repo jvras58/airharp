@@ -1,11 +1,11 @@
 # airharp
 
-Uma harpa de ar tocada pela webcam. Faça uma pinça com as duas mãos para esticar uma corda no ar, solte para ela ficar lá e passe o dedo por ela para tocar.
+Uma harpa de ar tocada pela webcam. Faça uma pinça para esticar uma corda no ar, solte para ela ficar lá e passe o dedo por ela para tocar.
 
 ## Como funciona
 
 1. **Rastreamento:** o [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) acha 21 pontos por mão, cerca de 11 ms por quadro.
-2. **Criar corda:** faça a pinça com as duas mãos para começar uma corda. Quando soltar, ela fica parada no ar.
+2. **Criar corda:** faça a pinça com uma mão e arraste, ou com as duas mãos e afaste. A corda já toca enquanto você estica: a nota acompanha o tamanho e a outra mão pode tocar nela. Se soltar uma ponta, ela fica parada e a outra continua; quando soltar as duas, a corda fica no ar.
 3. **Nota:** o comprimento da corda escolhe a nota, e corda mais longa soa mais grave. São 24 notas de uma escala de 5 notas (C, D, Eb, G, Ab), a partir de C2.
 4. **Tocar:** a corda toca quando a ponta de um dedo atravessa ela. A velocidade do dedo define o volume e o brilho do som.
    **Apagar:** ligue a borracha com a tecla `e`, feche a mão e passe o punho sobre a corda. Ela some soltando faíscas.
@@ -33,7 +33,7 @@ Na primeira execução, o modelo `hand_landmarker.task` (cerca de 8 MB) é baixa
 
 | Gesto | Ação |
 |-------|------|
-| pinça com as duas mãos, afastar e soltar | cria uma corda |
+| pinça com uma ou duas mãos, arrastar e soltar | cria uma corda (já toca enquanto estica) |
 | ponta do dedo atravessando a corda | toca |
 | punho fechado sobre a corda, com a borracha ligada | apaga aquela corda |
 
