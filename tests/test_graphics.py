@@ -38,16 +38,16 @@ def test_pluck_throws_sparks_and_frame_is_drawn(settings, strung_harp):
     assert frame.any()
 
 
-def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, strung_harp):
+def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, eraser_harp):
     scene = Scene(settings.particles, settings.display)
-    scene.update(strung_harp, [], 0.0)
+    scene.update(eraser_harp, [], 0.0)
     fist = make_fist("Right", (500, 300))
-    strung_harp.update([fist], 0.03)
-    scene.update(strung_harp, [], 0.03)
+    eraser_harp.update([fist], 0.03)
+    scene.update(eraser_harp, [], 0.03)
     assert len(scene.particles) >= settings.particles.per_pluck
     assert scene.log[-1].startswith("erase")
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
-    scene.draw(frame, [fist], strung_harp, 0.05)
+    scene.draw(frame, [fist], eraser_harp, 0.05)
     assert frame.any()
 
 

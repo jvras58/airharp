@@ -1,4 +1,7 @@
-"""The harp: strings drawn by pinching with both hands, plucked by fingertips, erased by a fist."""
+"""The harp: strings drawn by pinching with both hands, plucked by fingertips, erased by a fist.
+
+The fist only erases while eraser mode is on, so a hand misread as a fist does no harm.
+"""
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict
@@ -39,6 +42,7 @@ class Harp:
         self.fingertips: dict[tuple[str, int], np.ndarray] = {}
         self.fists: dict[str, np.ndarray] = {}
         self.erasers: list[tuple[np.ndarray, float]] = []
+        self.eraser_on = False
         self.erased: list[String] = []
         self.last_time: float | None = None
 
@@ -52,7 +56,7 @@ class Harp:
     def update_draft(self, hands: list[Hand]) -> None:
         settings = self.settings
         threshold = settings.pinch_start if self.draft is None else settings.pinch_release
-        pinching = [hand.pinch_ratio < threshold and not hand.is_fist for hand in hands]
+        pinching = [hand.pinch_ratio < threshold and not self.is_eraser(hand) for hand in hands]
         if len(hands) == 2 and all(pinching):
             self.draft = (hands[0].pinch_point, hands[1].pinch_point)
         elif self.draft is not None:
@@ -67,9 +71,12 @@ class Harp:
         frequency = note_frequency(note, self.settings)
         self.strings.append(String(start=start, end=end, note=note, frequency=frequency))
 
+    def is_eraser(self, hand: Hand) -> bool:
+        return self.eraser_on and hand.is_fist
+
     def erase(self, hands: list[Hand]) -> None:
-        """A closed fist works as an eraser: strings it touches or sweeps across are removed."""
-        fists = [hand for hand in hands if hand.is_fist]
+        """A fist in eraser mode removes the strings it touches or sweeps across."""
+        fists = [hand for hand in hands if self.is_eraser(hand)]
         radius = self.settings.eraser_radius
         self.erasers = [(fist.palm_center, fist.palm_size * radius) for fist in fists]
         previous, self.fists = self.fists, {fist.side: fist.palm_center for fist in fists}
@@ -90,7 +97,7 @@ class Harp:
         self.fingertips = {
             (hand.side, tip): hand.points[tip]
             for hand in hands
-            if not hand.is_fist
+            if not self.is_eraser(hand)
             for tip in FINGERTIPS
         }
         if self.last_time is None or now <= self.last_time:

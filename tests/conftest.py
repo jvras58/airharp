@@ -31,6 +31,12 @@ def settings() -> Settings:
 
 
 @pytest.fixture
+def eraser_harp(strung_harp: Harp) -> Harp:
+    strung_harp.eraser_on = True
+    return strung_harp
+
+
+@pytest.fixture
 def strung_harp(settings: Settings) -> Harp:
     """A harp with one horizontal string from (200, 300) to (900, 300)."""
     harp = Harp(settings.harp, longest=1280)

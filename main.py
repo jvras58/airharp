@@ -1,7 +1,7 @@
 """Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
 
-Keys: c clears the strings, h shows or hides the hand skeletons, p the log panel,
-q or Esc quits.
+Keys: e turns the fist eraser on or off, c clears the strings, h shows or hides the hand
+skeletons, p the log panel, q or Esc quits.
 """
 
 import time
@@ -18,6 +18,7 @@ from airharp.tracking.hands import HandTracker
 WINDOW = "air harp"
 QUIT_KEYS = (ord("q"), 27)
 CLEAR_KEY = ord("c")
+ERASER_KEY = ord("e")
 HANDS_KEY = ord("h")
 PANEL_KEY = ord("p")
 
@@ -57,6 +58,8 @@ def run(settings: Settings) -> None:
                     break
                 if key == CLEAR_KEY:
                     harp.strings.clear()
+                if key == ERASER_KEY:
+                    harp.eraser_on = not harp.eraser_on
                 if key == HANDS_KEY:
                     scene.show_hands = not scene.show_hands
                 if key == PANEL_KEY:

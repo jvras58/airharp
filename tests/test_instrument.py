@@ -72,23 +72,30 @@ def test_fist_is_detected():
     assert not make_hand("Right", (500, 300), False).is_fist
 
 
-def test_fist_erases_only_the_string_it_touches(strung_harp):
-    strung_harp.add_string(np.array([200.0, 600.0]), np.array([900.0, 600.0]))
-    kept = strung_harp.strings[1]
-    strung_harp.update([make_fist("Right", (500, 300))], 0.1)
-    assert len(strung_harp.erased) == 1
-    assert strung_harp.strings == [kept]
-    assert len(strung_harp.erasers) == 1
+def test_fist_erases_only_the_string_it_touches(eraser_harp):
+    eraser_harp.add_string(np.array([200.0, 600.0]), np.array([900.0, 600.0]))
+    kept = eraser_harp.strings[1]
+    eraser_harp.update([make_fist("Right", (500, 300))], 0.1)
+    assert len(eraser_harp.erased) == 1
+    assert eraser_harp.strings == [kept]
+    assert len(eraser_harp.erasers) == 1
 
 
-def test_fist_sweep_erases_without_playing(strung_harp):
-    strung_harp.update([make_fist("Right", (500, 150))], 0.1)
-    plucks = strung_harp.update([make_fist("Right", (500, 450))], 0.15)
+def test_fist_sweep_erases_without_playing(eraser_harp):
+    eraser_harp.update([make_fist("Right", (500, 150))], 0.1)
+    plucks = eraser_harp.update([make_fist("Right", (500, 450))], 0.15)
     assert not plucks
-    assert not strung_harp.strings
+    assert not eraser_harp.strings
 
 
 def test_two_fists_do_not_start_a_string(settings):
     harp = Harp(settings.harp, longest=1280)
+    harp.eraser_on = True
     harp.update([make_fist("Left", (200, 300)), make_fist("Right", (900, 300))], 0.0)
     assert harp.draft is None
+
+
+def test_fist_does_nothing_while_eraser_is_off(strung_harp):
+    strung_harp.update([make_fist("Right", (500, 300))], 0.1)
+    assert len(strung_harp.strings) == 1
+    assert not strung_harp.erasers
