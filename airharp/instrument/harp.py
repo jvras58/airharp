@@ -1,0 +1,91 @@
+"""The harp: strings drawn by pinching with both hands and plucked by crossing fingertips."""
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict
+
+from airharp.config.settings import HarpSettings
+from airharp.instrument.geometry import crossing
+from airharp.instrument.scale import note_for_length, note_frequency
+from airharp.tracking.hands import FINGERTIPS, Hand
+
+
+class String(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    start: np.ndarray
+    end: np.ndarray
+    note: int
+    frequency: float
+    plucked_at: float = -1e9
+    velocity: float = 0.0
+
+
+class Pluck(BaseModel):
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    string: String
+    speed: float
+    velocity: float
+
+
+class Harp:
+    """Turns tracked hands into strings and plucks, frame by frame."""
+
+    def __init__(self, settings: HarpSettings, longest: float) -> None:
+        self.settings = settings
+        self.longest = longest
+        self.strings: list[String] = []
+        self.draft: tuple[np.ndarray, np.ndarray] | None = None
+        self.fingertips: dict[tuple[str, int], np.ndarray] = {}
+        self.last_time: float | None = None
+
+    def update(self, hands: list[Hand], now: float) -> list[Pluck]:
+        self.update_draft(hands)
+        plucks = self.detect_plucks(hands, now)
+        self.last_time = now
+        return plucks
+
+    def update_draft(self, hands: list[Hand]) -> None:
+        settings = self.settings
+        threshold = settings.pinch_start if self.draft is None else settings.pinch_release
+        if len(hands) == 2 and all(hand.pinch_ratio < threshold for hand in hands):
+            self.draft = (hands[0].pinch_point, hands[1].pinch_point)
+        elif self.draft is not None:
+            self.add_string(*self.draft)
+            self.draft = None
+
+    def add_string(self, start: np.ndarray, end: np.ndarray) -> None:
+        length = float(np.linalg.norm(end - start))
+        if length < self.settings.min_length:
+            return
+        note = note_for_length(length, self.longest, self.settings)
+        frequency = note_frequency(note, self.settings)
+        self.strings.append(String(start=start, end=end, note=note, frequency=frequency))
+
+    def detect_plucks(self, hands: list[Hand], now: float) -> list[Pluck]:
+        previous = self.fingertips
+        self.fingertips = {
+            (hand.side, tip): hand.points[tip] for hand in hands for tip in FINGERTIPS
+        }
+        if self.last_time is None or now <= self.last_time:
+            return []
+        elapsed = now - self.last_time
+        edge = self.settings.string_edge
+        fastest: dict[int, float] = {}
+        for key, tip in self.fingertips.items():
+            if key not in previous:
+                continue
+            speed = float(np.linalg.norm(tip - previous[key]) / elapsed)
+            if speed < self.settings.min_speed:
+                continue
+            for index, string in enumerate(self.strings):
+                where = crossing(previous[key], tip, string.start, string.end)
+                if where is not None and edge < where < 1 - edge:
+                    fastest[index] = max(speed, fastest.get(index, 0.0))
+        plucks = []
+        for index, speed in fastest.items():
+            string = self.strings[index]
+            string.plucked_at = now
+            string.velocity = min(speed / self.settings.full_speed, 1.0)
+            plucks.append(Pluck(string=string, speed=speed, velocity=string.velocity))
+        return plucks
