@@ -4,7 +4,7 @@ Example: AIRHARP_CAMERA__INDEX=1 AIRHARP_SYNTH__DECAY=0.998 uv run main.py
 """
 
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -80,12 +80,15 @@ class ComposerSettings(BaseModel):
     """The composer agent talks to any OpenAI-compatible API; it stays off until a model is set.
 
     Leave base_url empty for OpenAI itself, or point it at another server
-    (Ollama: http://localhost:11434/v1, LM Studio: http://localhost:1234/v1).
+    (Groq: https://api.groq.com/openai/v1, Ollama: http://localhost:11434/v1).
+    reasoning_effort is sent only when set, since not every server accepts it; low makes
+    reasoning models such as gpt-oss answer much faster.
     """
 
     model: str | None = None
     base_url: str | None = None
     api_key: SecretStr | None = None
+    reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
     recent_notes: int = Field(32, gt=0)
     max_phrase_notes: int = Field(64, gt=0)
 

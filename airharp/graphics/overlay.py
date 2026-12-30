@@ -1,5 +1,11 @@
-"""Overlay: hand skeletons, eraser badge and rings, the live tracking panel and the key menu."""
+"""Overlay: hand skeletons, eraser badge and rings, the live tracking panel, the key menu and
+the talk box.
 
+OpenCV fonts only draw ASCII, so text is shown without accents.
+"""
+
+import textwrap
+import unicodedata
 from collections.abc import Iterable
 
 import cv2
@@ -17,6 +23,7 @@ DIM = (130, 130, 130)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 PANEL_WIDTH, ROW = 300, 22
 MENU_HEIGHT, KEY_SIZE, KEY_GAP, ITEM_GAP, PADDING = 36, 22, 6, 18, 10
+TALK_ROW, TALK_WRAP = 24, 100
 
 
 def draw_hands(frame: np.ndarray, hands: Iterable[Hand]) -> None:
@@ -69,3 +76,23 @@ def draw_menu(frame: np.ndarray, items: list[tuple[str, str, bool]]) -> None:
         label_color = TITLE if active else DIM
         cv2.putText(frame, label, (text_x, top + 16), FONT, 0.5, label_color, 1, cv2.LINE_AA)
         left = text_x + label_width + ITEM_GAP
+
+
+def plain(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+
+
+def draw_talk(frame: np.ndarray, typing: str | None, reply: str) -> None:
+    """The agent's reply, wrapped, and the request being typed, in a box above the key menu."""
+    lines = [(line, TEXT) for line in textwrap.wrap(plain(reply), TALK_WRAP)]
+    if typing is not None:
+        lines.append((f"> {plain(typing)}_", KEY_ON))
+    if not lines:
+        return
+    height = len(lines) * TALK_ROW + PADDING
+    bottom = frame.shape[0] - MENU_HEIGHT - 20
+    box = frame[bottom - height : bottom, 10 : frame.shape[1] - 10]
+    box[:] = (box * 0.3).astype(np.uint8)
+    for index, (line, color) in enumerate(lines):
+        y = bottom - height + (index + 1) * TALK_ROW
+        cv2.putText(frame, line, (10 + PADDING, y), FONT, 0.55, color, 1, cv2.LINE_AA)

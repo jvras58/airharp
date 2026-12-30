@@ -2,7 +2,7 @@
 
 It works with any OpenAI-compatible API. The model is chosen at run time, so tests can swap
 in a scripted one. Pydantic AI's startup banner and daily update check are off unless the
-environment turns them back on: the banner would clutter the terminal the player types in.
+environment turns them back on: the banner would clutter the terminal.
 """
 
 import os
@@ -30,12 +30,15 @@ Tools:
 - harp_strings: the strings on screen right now.
 - play_phrase: play a melody for the player to hear.
 - place_strings: put strings on screen for chosen notes, so the player can play them by hand.
-  Only use it when the player asks for strings or a new harp; to continue or answer what they
-  played, just play a phrase. Set replace only when they ask to start over, since it removes
-  the strings they made.
 
-Keep replies short, one or two sentences, in the player's language (Brazilian Portuguese
-unless they write in another one). Say which notes you used by name.
+When the player asks you to create or compose something, place strings for its notes and play
+it, so they can hear it and then play it themselves. When they ask you to continue or answer
+what they played, only play a phrase. Set replace only when they ask to start over, since it
+removes the strings they made.
+
+Your reply is shown inside the camera window, which only renders plain text: no markdown, no
+emoji. Keep it to one or two short sentences, in the player's language (Brazilian Portuguese
+unless they write in another one), and name the notes you used.
 """
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")

@@ -32,6 +32,8 @@ class Scene:
         self.show_menu = display.show_menu
         self.agent_enabled = False
         self.agent_busy = False
+        self.agent_caption = ""
+        self.talk: str | None = None
         self.particles = ParticleSystem(settings)
         self.log: deque[str] = deque(maxlen=log_size)
         self.last_time: float | None = None
@@ -75,13 +77,15 @@ class Scene:
             overlay.draw_hands(frame, hands)
         if self.show_panel:
             overlay.draw_panel(frame, hands, self.log)
+        overlay.draw_talk(frame, self.talk, self.agent_caption)
         if self.show_menu:
             overlay.draw_menu(frame, self.menu(harp))
 
     def menu(self, harp: Harp) -> list[tuple[str, str, bool]]:
         """Key, label and whether its feature is on, matching the keys handled in main.py.
 
-        The agent key shows only when a composer model is configured, and lights while it works.
+        The agent keys show only when a composer model is configured: t lights while the talk
+        box is open, a while the agent works.
         """
         return [
             ("e", "eraser", harp.eraser_on),
@@ -89,6 +93,10 @@ class Scene:
             ("h", "hands", self.show_hands),
             ("p", "panel", self.show_panel),
             ("m", "menu", True),
-            *([("a", "agent", self.agent_busy)] if self.agent_enabled else []),
+            *(
+                [("t", "talk", self.talk is not None), ("a", "agent", self.agent_busy)]
+                if self.agent_enabled
+                else []
+            ),
             ("q", "quit", True),
         ]

@@ -10,8 +10,10 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from airharp.composer.agent import build_model
 from airharp.composer.phrase import Phrase, PhraseNote, StringLayout
 from airharp.composer.studio import Studio
-from airharp.composer.worker import Composer
+from airharp.composer.talk import TalkBox
+from airharp.composer.worker import MEMORY_RUNS, REPLY_SECONDS, THINKING, Composer
 from airharp.config.settings import ComposerSettings
+from airharp.graphics.overlay import draw_talk, plain
 from airharp.graphics.scene import Scene
 from airharp.instrument.harp import Harp
 from airharp.instrument.scale import length_for_note, note_for_length, note_frequency, note_name
@@ -119,6 +121,15 @@ def test_agent_tools_queue_commands_and_keep_history(studio):
     assert len(composer.history) > turns
 
 
+def test_memory_keeps_only_the_last_requests(studio):
+    replies = [ModelResponse(parts=[TextPart(f"r{n}")]) for n in range(MEMORY_RUNS + 1)]
+    composer = Composer(scripted(*replies), studio)
+    for n in range(MEMORY_RUNS + 1):
+        composer.respond(f"p{n}")
+    prompts = [p.content for m in composer.history for p in m.parts if p.part_kind == "user-prompt"]
+    assert prompts == [f"p{n}" for n in range(1, MEMORY_RUNS + 1)]
+
+
 def test_notes_outside_the_scale_are_sent_back_to_the_model(studio):
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         if len(messages) == 1:
@@ -147,7 +158,54 @@ def test_menu_shows_the_agent_only_when_configured(settings):
     harp = Harp(settings.harp, longest=1280)
     assert "a" not in {key for key, _, _ in scene.menu(harp)}
     scene.agent_enabled, scene.agent_busy = True, True
-    assert ("a", "agent", True) in scene.menu(harp)
+    scene.talk = "toca algo"
+    assert {("t", "talk", True), ("a", "agent", True)} <= set(scene.menu(harp))
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
     scene.draw(frame, [make_hand("Right", (500, 500), False)], harp, 0.0)
+    assert frame.any()
+
+
+def test_talk_box_types_and_sends_a_request():
+    talk = TalkBox()
+    assert talk.key(ord("x")) is None
+    talk.start()
+    for code in (*b"tocx", 0xFF08, *b"a ", 0xE1, ord("!")):
+        assert talk.key(code) is None
+    assert talk.text == "toca \xe1!"
+    assert talk.key(0xFF0D) == "toca \xe1!"
+    assert not talk.open
+    talk.start()
+    talk.key(ord("a"))
+    talk.key(27)
+    assert not talk.open
+
+
+def test_talk_box_ignores_an_empty_request():
+    talk = TalkBox()
+    talk.start()
+    talk.key(ord(" "))
+    assert talk.key(13) is None
+    assert not talk.open
+
+
+def test_caption_shows_thinking_then_the_reply_for_a_while(studio):
+    composer = Composer(scripted(), studio)
+    assert composer.caption(0.0) == ""
+    composer.busy = True
+    assert composer.caption(0.0) == THINKING
+    composer.busy, composer.reply, composer.replied_at = False, "toquei C3", 10.0
+    assert composer.caption(12.0) == "toquei C3"
+    assert composer.caption(10.0 + REPLY_SECONDS + 1) == ""
+
+
+def test_reasoning_effort_is_sent_only_when_set(studio):
+    assert Composer(scripted(), studio).model_settings is None
+    settings = Composer(scripted(), studio, "low").model_settings
+    assert settings == {"openai_reasoning_effort": "low"}
+
+
+def test_talk_box_draws_accented_text_without_breaking():
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    draw_talk(frame, "melodia alegre", "Toquei Dó, Ré e Mi bemol, terminando em Dó. " * 5)
+    assert plain("Dó ré ção") == "Do re cao"
     assert frame.any()
