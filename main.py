@@ -84,6 +84,8 @@ def run(settings: Settings) -> None:
                     break
                 if key == CLEAR_KEY:
                     harp.strings.clear()
+                    if composer:
+                        composer.studio.timeline.clear()
                 if key == ERASER_KEY:
                     harp.eraser_on = not harp.eraser_on
                 if key == HANDS_KEY:
@@ -92,9 +94,9 @@ def run(settings: Settings) -> None:
                     scene.show_panel = not scene.show_panel
                 if key == MENU_KEY:
                     scene.show_menu = not scene.show_menu
-                if key == AGENT_KEY and composer:
+                if key == AGENT_KEY and composer and composer.ready:
                     composer.ask(CONTINUE_PROMPT)
-                if key == TALK_KEY and composer:
+                if key == TALK_KEY and composer and composer.ready:
                     talk.start()
     finally:
         tracker.close()

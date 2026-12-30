@@ -210,6 +210,16 @@ def test_caption_shows_thinking_then_the_reply_for_a_while(studio):
     assert composer.caption(10.0 + REPLY_SECONDS + 1) == ""
 
 
+def test_composer_takes_one_request_at_a_time(studio):
+    composer = Composer(scripted(), studio)
+    assert composer.ready
+    composer.ask("toca")
+    assert not composer.ready
+    composer.prompts.get_nowait()
+    composer.busy = True
+    assert not composer.ready
+
+
 def test_reasoning_effort_is_sent_only_when_set(studio):
     assert Composer(scripted(), studio).model_settings == {"max_tokens": MAX_TOKENS}
     settings = Composer(scripted(), studio, "high").model_settings

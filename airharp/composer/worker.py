@@ -46,6 +46,12 @@ class Composer:
     def start(self) -> None:
         threading.Thread(target=self.serve, daemon=True).start()
 
+    @property
+    def ready(self) -> bool:
+        """Free for a new request; requests are taken one at a time, so a held key cannot queue
+        dozens of them and spend a free tier's daily quota."""
+        return not self.busy and self.prompts.empty()
+
     def ask(self, prompt: str) -> None:
         self.prompts.put(prompt)
 
