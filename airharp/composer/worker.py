@@ -23,7 +23,7 @@ from airharp.config.settings import Settings
 CONTINUE_PROMPT = "Continue what I just played: listen with recent_notes and answer with a phrase."
 REPLY_SECONDS = 15.0
 MEMORY_RUNS = 4
-THINKING = "..."
+THINKING = "thinking"
 
 
 class Composer:
@@ -38,6 +38,7 @@ class Composer:
         self.prompts: queue.Queue[str] = queue.Queue()
         self.runs: deque[list[ModelMessage]] = deque(maxlen=MEMORY_RUNS)
         self.busy = False
+        self.prompt = ""
         self.reply = ""
         self.replied_at = float("-inf")
 
@@ -48,9 +49,10 @@ class Composer:
         self.prompts.put(prompt)
 
     def caption(self, now: float) -> str:
-        """What the window shows: that the agent is thinking, or its latest reply for a while."""
+        """What the window shows: what the agent is working on, or its latest reply for a while."""
         if self.busy:
-            return THINKING
+            dots = "." * (int(now * 2) % 4)
+            return f"{THINKING}{dots:<3}  {self.prompt}"
         return self.reply if now - self.replied_at < REPLY_SECONDS else ""
 
     def respond(self, prompt: str) -> str:
@@ -71,7 +73,7 @@ class Composer:
     def serve(self) -> None:
         while True:
             prompt = self.prompts.get()
-            self.busy = True
+            self.prompt, self.busy = prompt, True
             try:
                 reply = self.respond(prompt)
             except Exception as error:

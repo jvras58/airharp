@@ -202,8 +202,9 @@ def test_talk_box_ignores_an_empty_request():
 def test_caption_shows_thinking_then_the_reply_for_a_while(studio):
     composer = Composer(scripted(), studio)
     assert composer.caption(0.0) == ""
-    composer.busy = True
-    assert composer.caption(0.0) == THINKING
+    composer.busy, composer.prompt = True, "toca"
+    assert composer.caption(0.0) == f"{THINKING}     toca"
+    assert composer.caption(1.0) == f"{THINKING}..   toca"
     composer.busy, composer.reply, composer.replied_at = False, "toquei C3", 10.0
     assert composer.caption(12.0) == "toquei C3"
     assert composer.caption(10.0 + REPLY_SECONDS + 1) == ""
