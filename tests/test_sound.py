@@ -5,6 +5,7 @@ import pytest
 
 from airharp.instrument.scale import note_frequency
 from airharp.sound.synth import TIMBRES, next_timbre, pluck, times
+from scripts.naruto import MELODY, TEMPO, render
 
 
 def fundamental(signal: np.ndarray, sample_rate: int) -> float:
@@ -68,3 +69,10 @@ def test_timbres_cycle_back_to_the_harp():
 
 def test_timbres_render_in_float32_to_stay_fast(settings):
     assert times(1.0, settings.synth).dtype == np.float32
+
+
+def test_naruto_script_renders_every_note_of_the_melody(settings):
+    song = render(MELODY, TIMBRES["harp"], settings)
+    beats = sum(beats for _, beats in MELODY)
+    assert len(song) > beats * 60 / TEMPO * settings.synth.sample_rate
+    assert 0 < np.abs(song).max() <= 1

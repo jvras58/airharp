@@ -130,7 +130,17 @@ airharp/
     particles.py              sistema de faíscas
     overlay.py                esqueleto da mão, anel da borracha e painel
     scene.py                  monta o quadro final com bloom
+scripts/naruto.py             toca a música triste do Naruto sem câmera
 tests/                        testes sem câmera nem placa de som
+```
+
+## Scripts
+
+`scripts/naruto.py` toca a música triste do Naruto no sintetizador da harpa, sem câmera. Opcionalmente, escolha o timbre:
+
+```bash
+uv run python -m scripts.naruto          # harpa
+uv run python -m scripts.naruto keys     # teclado, sino (bell) ou marimba
 ```
 
 ## Desenvolvimento
