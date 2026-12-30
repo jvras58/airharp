@@ -1,0 +1,64 @@
+"""Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
+
+Keys: c clears the strings, q or Esc quits.
+"""
+
+import time
+
+import cv2
+
+from airharp.config.settings import Settings
+from airharp.graphics.scene import Scene
+from airharp.instrument.harp import Harp
+from airharp.sound.mixer import Mixer
+from airharp.sound.synth import pluck
+from airharp.tracking.hands import HandTracker
+
+WINDOW = "air harp"
+QUIT_KEYS = (ord("q"), 27)
+CLEAR_KEY = ord("c")
+
+
+def open_camera(settings: Settings) -> cv2.VideoCapture:
+    camera = cv2.VideoCapture(settings.camera.index)
+    camera.set(cv2.CAP_PROP_FRAME_WIDTH, settings.camera.width)
+    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, settings.camera.height)
+    if not camera.isOpened():
+        raise SystemExit(f"could not open camera {settings.camera.index}")
+    return camera
+
+
+def run(settings: Settings) -> None:
+    camera = open_camera(settings)
+    tracker = HandTracker(settings.tracking)
+    harp = Harp(settings.harp, longest=camera.get(cv2.CAP_PROP_FRAME_WIDTH))
+    scene = Scene(settings.particles)
+    try:
+        with Mixer(settings.synth) as mixer:
+            while True:
+                ok, frame = camera.read()
+                if not ok:
+                    break
+                if settings.camera.mirror:
+                    frame = cv2.flip(frame, 1)
+                now = time.monotonic()
+                hands = tracker.detect(frame, now)
+                plucks = harp.update(hands, now)
+                for event in plucks:
+                    mixer.play(pluck(event.string.frequency, event.velocity, settings.synth))
+                scene.update(harp, plucks, now)
+                scene.draw(frame, hands, harp, now)
+                cv2.imshow(WINDOW, frame)
+                key = cv2.waitKey(1) & 0xFF
+                if key in QUIT_KEYS:
+                    break
+                if key == CLEAR_KEY:
+                    harp.strings.clear()
+    finally:
+        tracker.close()
+        camera.release()
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    run(Settings())
