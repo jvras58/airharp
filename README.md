@@ -70,7 +70,7 @@ cp .env.example .env
 | `SYNTH` | `SAMPLE_RATE`, `DECAY`, `MAX_SECONDS`, `BLOCK_SIZE` |
 | `PARTICLES` | `PER_PLUCK`, `IDLE_RATE`, `GRAVITY`, `LIFETIME`, `CAPACITY` |
 | `DISPLAY` | `SHOW_HANDS`, `SHOW_PANEL`, `SHOW_MENU` |
-| `COMPOSER` | `MODEL`, `BASE_URL`, `API_KEY`, `REASONING_EFFORT`, `RECENT_NOTES`, `MAX_PHRASE_NOTES` |
+| `COMPOSER` | `MODEL`, `BASE_URL`, `API_KEY`, `REASONING_EFFORT`, `MAX_TOKENS`, `RECENT_NOTES`, `MAX_PHRASE_NOTES` |
 
 ## Agente de composição
 
@@ -81,16 +81,17 @@ Um agente feito com [Pydantic AI](https://ai.pydantic.dev/) ajuda a compor na es
 AIRHARP_COMPOSER__MODEL=gpt-4.1-mini
 AIRHARP_COMPOSER__API_KEY=sk-...
 
-# ou Groq, rápido (chave em console.groq.com)
+# ou qualquer outro servidor compatível, como o Groq
 AIRHARP_COMPOSER__MODEL=openai/gpt-oss-120b
 AIRHARP_COMPOSER__BASE_URL=https://api.groq.com/openai/v1
-AIRHARP_COMPOSER__API_KEY=gsk_...
-AIRHARP_COMPOSER__REASONING_EFFORT=low
+AIRHARP_COMPOSER__API_KEY=...
 
 # ou Ollama, local e sem chave
 AIRHARP_COMPOSER__MODEL=llama3.1
 AIRHARP_COMPOSER__BASE_URL=http://localhost:11434/v1
 ```
+
+`REASONING_EFFORT` e `MAX_TOKENS` são opcionais e só são enviados quando definidos, porque nem todo servidor aceita: o primeiro faz modelos que raciocinam pensarem menos ou mais, o segundo dá espaço para o raciocínio ou mantém o pedido dentro dos limites do provedor.
 
 Com o agente ligado:
 

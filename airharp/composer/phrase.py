@@ -1,8 +1,8 @@
 """What the composer agent reads and writes: notes by index in the harp's scale, and phrases.
 
 Tool inputs forbid extra fields and have no defaults, so their JSON schemas set
-additionalProperties to false and list every field as required, as strict providers such as
-Groq demand.
+additionalProperties to false and list every field as required, which providers that enforce
+strict tool schemas demand.
 """
 
 from pydantic import BaseModel, ConfigDict, Field

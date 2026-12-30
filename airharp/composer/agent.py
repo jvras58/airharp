@@ -1,15 +1,15 @@
 """The composer agent: a Pydantic AI agent that listens to the harp and writes music for it.
 
 It works with any OpenAI-compatible API. The model is chosen at run time, so tests can swap
-in a scripted one. Pydantic AI's startup banner and daily update check are off unless the
-environment turns them back on: the banner would clutter the terminal.
+in a scripted one. Pydantic AI's startup banner is off, since it would clutter the terminal;
+its daily update check only ever starts from the banner, so it is off too.
 """
 
-import os
 import time
 
+import pydantic_ai
 from pydantic_ai import Agent, ModelRetry, RunContext
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
@@ -40,8 +40,7 @@ emoji. Keep it to one or two short sentences, in the player's language (Brazilia
 unless they write in another one), and name the notes you used.
 """
 
-os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
-os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
+pydantic_ai.BANNER_ENABLED = False
 
 composer = Agent(deps_type=Studio, output_type=str, instructions=INSTRUCTIONS)
 
@@ -56,6 +55,16 @@ def build_model(settings: ComposerSettings) -> OpenAIChatModel:
     else:
         provider = OpenAICompatibleProvider("airharp", base_url=settings.base_url, api_key=api_key)
     return OpenAIChatModel(settings.model, provider=provider)
+
+
+def build_settings(settings: ComposerSettings) -> OpenAIChatModelSettings:
+    """Only the options that are set, since not every server accepts each of them."""
+    model_settings = OpenAIChatModelSettings()
+    if settings.max_tokens is not None:
+        model_settings["max_tokens"] = settings.max_tokens
+    if settings.reasoning_effort is not None:
+        model_settings["openai_reasoning_effort"] = settings.reasoning_effort
+    return model_settings
 
 
 def check_notes(studio: Studio, notes: list[int]) -> None:

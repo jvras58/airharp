@@ -79,16 +79,17 @@ class DisplaySettings(BaseModel):
 class ComposerSettings(BaseModel):
     """The composer agent talks to any OpenAI-compatible API; it stays off until a model is set.
 
-    Leave base_url empty for OpenAI itself, or point it at another server
-    (Groq: https://api.groq.com/openai/v1, Ollama: http://localhost:11434/v1).
-    reasoning_effort is sent only when set, since not every server accepts it; low makes
-    reasoning models such as gpt-oss answer much faster.
+    Leave base_url empty for OpenAI itself, or point it at another server, such as Ollama at
+    http://localhost:11434/v1. max_tokens and reasoning_effort are sent only when set, since
+    not every server accepts them; lower effort makes reasoning models answer faster, and
+    max_tokens leaves them room to reason or keeps requests under a provider's limits.
     """
 
     model: str | None = None
     base_url: str | None = None
     api_key: SecretStr | None = None
     reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
+    max_tokens: int | None = Field(None, gt=0)
     recent_notes: int = Field(32, gt=0)
     max_phrase_notes: int = Field(64, gt=0)
 

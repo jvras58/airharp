@@ -1,20 +1,20 @@
 """Composer agent: note naming, phrases, the studio queue and tool calls with a scripted model."""
 
 import numpy as np
+import pydantic_ai
 import pytest
 from conftest import make_hand
 from pydantic_ai import ModelMessage, ModelResponse, TextPart, ToolCallPart, models
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
-from airharp.composer.agent import build_model
+from airharp.composer.agent import build_model, build_settings
 from airharp.composer.phrase import Phrase, PhraseNote, StringLayout
 from airharp.composer.studio import Studio
 from airharp.composer.talk import TalkBox
 from airharp.composer.worker import (
     CONTINUE_LABEL,
     CONTINUE_PROMPT,
-    MAX_TOKENS,
     MEMORY_RUNS,
     REPLY_SECONDS,
     THINKING,
@@ -267,10 +267,14 @@ def test_continue_request_shows_a_short_label(studio):
     assert composer.prompts.get_nowait() == ("toca", "toca")
 
 
-def test_reasoning_effort_is_sent_only_when_set(studio):
-    assert Composer(scripted(), studio).model_settings == {"max_tokens": MAX_TOKENS}
-    settings = Composer(scripted(), studio, "high").model_settings
-    assert settings == {"max_tokens": MAX_TOKENS, "openai_reasoning_effort": "high"}
+def test_only_the_options_that_are_set_are_sent():
+    assert build_settings(ComposerSettings()) == {}
+    settings = build_settings(ComposerSettings(max_tokens=4096, reasoning_effort="high"))
+    assert settings == {"max_tokens": 4096, "openai_reasoning_effort": "high"}
+
+
+def test_pydantic_ai_banner_is_off():
+    assert pydantic_ai.BANNER_ENABLED is False
 
 
 def test_talk_box_draws_accented_text_without_breaking():

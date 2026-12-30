@@ -1,10 +1,8 @@
 """Runs the composer agent on a background thread, fed by the talk box and the a key.
 
 The agent remembers the last few requests; older ones are dropped whole, so every request it
-sees keeps its tool calls and their results, and free API tiers with a tokens-per-minute limit
-are not flooded by a growing history. Replies get room for long reasoning, but max_tokens stays
-under the 8000 tokens per minute that Groq's free tier counts it against. The latest reply is
-kept for the window to show.
+sees keeps its tool calls and their results, and a growing history neither slows replies nor
+eats into an API's token limits. The latest reply is kept for the window to show.
 """
 
 import itertools
@@ -18,25 +16,24 @@ from pydantic_ai import ModelMessage
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModelSettings
 
-from airharp.composer.agent import build_model, composer
+from airharp.composer.agent import build_model, build_settings, composer
 from airharp.composer.studio import Studio
 from airharp.config.settings import Settings
 
 CONTINUE_PROMPT = "Continue what I just played: listen with recent_notes and answer with a phrase."
 CONTINUE_LABEL = "continuing what you played"
 REPLY_SECONDS = 15.0
-MAX_TOKENS = 4096
 MEMORY_RUNS = 4
 THINKING = "thinking"
 
 
 class Composer:
-    def __init__(self, model: Model, studio: Studio, reasoning_effort: str | None = None) -> None:
+    def __init__(
+        self, model: Model, studio: Studio, model_settings: OpenAIChatModelSettings | None = None
+    ) -> None:
         self.model = model
         self.studio = studio
-        self.model_settings = OpenAIChatModelSettings(max_tokens=MAX_TOKENS)
-        if reasoning_effort:
-            self.model_settings["openai_reasoning_effort"] = reasoning_effort
+        self.model_settings = model_settings
         self.prompts: queue.Queue[tuple[str, str]] = queue.Queue()
         self.runs: deque[list[ModelMessage]] = deque(maxlen=MEMORY_RUNS)
         self.busy = False
@@ -97,6 +94,7 @@ def start_composer(settings: Settings, height: float) -> Composer | None:
     if settings.composer.model is None:
         return None
     studio = Studio(settings.harp, settings.composer, height)
-    worker = Composer(build_model(settings.composer), studio, settings.composer.reasoning_effort)
+    model = build_model(settings.composer)
+    worker = Composer(model, studio, build_settings(settings.composer))
     worker.start()
     return worker
