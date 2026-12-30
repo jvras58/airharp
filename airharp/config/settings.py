@@ -70,6 +70,11 @@ class ParticleSettings(BaseModel):
     streak: float = Field(0.025, ge=0)
 
 
+class DisplaySettings(BaseModel):
+    show_hands: bool = True
+    show_panel: bool = True
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="AIRHARP_",
@@ -83,3 +88,4 @@ class Settings(BaseSettings):
     harp: HarpSettings = HarpSettings()
     synth: SynthSettings = SynthSettings()
     particles: ParticleSettings = ParticleSettings()
+    display: DisplaySettings = DisplaySettings()

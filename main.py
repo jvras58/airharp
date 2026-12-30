@@ -1,6 +1,7 @@
 """Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
 
-Keys: c clears the strings, q or Esc quits.
+Keys: c clears the strings, h shows or hides the hand skeletons, p the log panel,
+q or Esc quits.
 """
 
 import time
@@ -17,6 +18,8 @@ from airharp.tracking.hands import HandTracker
 WINDOW = "air harp"
 QUIT_KEYS = (ord("q"), 27)
 CLEAR_KEY = ord("c")
+HANDS_KEY = ord("h")
+PANEL_KEY = ord("p")
 
 
 def open_camera(settings: Settings) -> cv2.VideoCapture:
@@ -32,7 +35,7 @@ def run(settings: Settings) -> None:
     camera = open_camera(settings)
     tracker = HandTracker(settings.tracking)
     harp = Harp(settings.harp, longest=camera.get(cv2.CAP_PROP_FRAME_WIDTH))
-    scene = Scene(settings.particles)
+    scene = Scene(settings.particles, settings.display)
     try:
         with Mixer(settings.synth) as mixer:
             while True:
@@ -54,6 +57,10 @@ def run(settings: Settings) -> None:
                     break
                 if key == CLEAR_KEY:
                     harp.strings.clear()
+                if key == HANDS_KEY:
+                    scene.show_hands = not scene.show_hands
+                if key == PANEL_KEY:
+                    scene.show_panel = not scene.show_panel
     finally:
         tracker.close()
         camera.release()

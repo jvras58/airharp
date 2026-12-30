@@ -5,7 +5,7 @@ from conftest import make_fist, make_hand
 
 from airharp.graphics.particles import ParticleSystem
 from airharp.graphics.scene import Scene
-from airharp.instrument.harp import Pluck
+from airharp.instrument.harp import Harp, Pluck
 
 
 def test_particles_spawn_fall_and_expire(settings):
@@ -27,7 +27,7 @@ def test_particles_respect_capacity(settings):
 
 
 def test_pluck_throws_sparks_and_frame_is_drawn(settings, strung_harp):
-    scene = Scene(settings.particles)
+    scene = Scene(settings.particles, settings.display)
     string = strung_harp.strings[0]
     scene.update(strung_harp, [], 0.0)
     scene.update(strung_harp, [Pluck(string=string, speed=4000, velocity=1.0)], 0.03)
@@ -39,7 +39,7 @@ def test_pluck_throws_sparks_and_frame_is_drawn(settings, strung_harp):
 
 
 def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, strung_harp):
-    scene = Scene(settings.particles)
+    scene = Scene(settings.particles, settings.display)
     scene.update(strung_harp, [], 0.0)
     fist = make_fist("Right", (500, 300))
     strung_harp.update([fist], 0.03)
@@ -49,3 +49,13 @@ def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, strung_harp):
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
     scene.draw(frame, [fist], strung_harp, 0.05)
     assert frame.any()
+
+
+def test_hidden_skeleton_and_panel_leave_the_frame_clean(settings):
+    settings.display.show_hands = False
+    settings.display.show_panel = False
+    scene = Scene(settings.particles, settings.display)
+    harp = Harp(settings.harp, longest=1280)
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    scene.draw(frame, [make_hand("Right", (500, 500), False)], harp, 0.0)
+    assert not frame.any()

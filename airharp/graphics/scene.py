@@ -5,7 +5,7 @@ from collections import deque
 import cv2
 import numpy as np
 
-from airharp.config.settings import ParticleSettings
+from airharp.config.settings import DisplaySettings, ParticleSettings
 from airharp.graphics import overlay, strings
 from airharp.graphics.particles import ParticleSystem
 from airharp.instrument.harp import Harp, Pluck
@@ -23,8 +23,12 @@ def bloom(layer: np.ndarray) -> np.ndarray:
 
 
 class Scene:
-    def __init__(self, settings: ParticleSettings, log_size: int = 10) -> None:
+    def __init__(
+        self, settings: ParticleSettings, display: DisplaySettings, log_size: int = 10
+    ) -> None:
         self.settings = settings
+        self.show_hands = display.show_hands
+        self.show_panel = display.show_panel
         self.particles = ParticleSystem(settings)
         self.log: deque[str] = deque(maxlen=log_size)
         self.last_time: float | None = None
@@ -61,6 +65,8 @@ class Scene:
         frame[:] = cv2.add(frame, bloom(glow))
         strings.draw_core(frame, harp.strings, now)
         frame[:] = cv2.add(frame, sparks)
-        overlay.draw_hands(frame, hands)
         overlay.draw_erasers(frame, harp.erasers)
-        overlay.draw_panel(frame, hands, self.log)
+        if self.show_hands:
+            overlay.draw_hands(frame, hands)
+        if self.show_panel:
+            overlay.draw_panel(frame, hands, self.log)
