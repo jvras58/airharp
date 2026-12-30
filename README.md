@@ -43,6 +43,12 @@ Todos os valores ficam em [`airharp/config/settings.py`](airharp/config/settings
 AIRHARP_CAMERA__INDEX=1 AIRHARP_SYNTH__DECAY=0.998 uv run main.py
 ```
 
+O [`.env.example`](.env.example) lista todas as variáveis com os valores padrão:
+
+```bash
+cp .env.example .env
+```
+
 | Grupo | Exemplos |
 |-------|----------|
 | `CAMERA` | `INDEX`, `WIDTH`, `HEIGHT`, `MIRROR` |

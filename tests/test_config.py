@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from airharp.config.settings import HarpSettings, Settings
+from airharp.config.settings import ROOT, HarpSettings, Settings
 
 
 def test_environment_overrides_nested_values(monkeypatch):
@@ -17,3 +17,7 @@ def test_environment_overrides_nested_values(monkeypatch):
 def test_pinch_release_must_exceed_start():
     with pytest.raises(ValidationError):
         HarpSettings(pinch_start=0.5, pinch_release=0.4)
+
+
+def test_env_example_matches_the_defaults():
+    assert Settings(_env_file=ROOT / ".env.example") == Settings(_env_file=None)
