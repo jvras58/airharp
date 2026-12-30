@@ -46,7 +46,7 @@ def run(settings: Settings) -> None:
     composer = start_composer(settings, camera.get(cv2.CAP_PROP_FRAME_HEIGHT))
     scene.agent_enabled = composer is not None
     if composer:
-        print("composer ready: type a request here, or press a in the window to continue you")
+        print("composer ready: type a request here, or press a to continue your playing")
     try:
         with Mixer(settings.synth) as mixer:
             while True:
