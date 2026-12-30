@@ -1,6 +1,8 @@
 """The harp: strings drawn by pinching with both hands, plucked by fingertips, erased by a fist.
 
 The fist only erases while eraser mode is on, so a hand misread as a fist does no harm.
+Fingertips and fists are matched between frames by hand side; when the tracker labels two hands
+with the same side that match is lost, so such frames neither pluck nor erase by motion.
 """
 
 import numpy as np
@@ -10,6 +12,10 @@ from airharp.config.settings import HarpSettings
 from airharp.instrument.geometry import crossing, distance_to_segment
 from airharp.instrument.scale import note_for_length, note_frequency
 from airharp.tracking.hands import FINGERTIPS, Hand
+
+
+def sides_clash(hands: list[Hand]) -> bool:
+    return len({hand.side for hand in hands}) < len(hands)
 
 
 class String(BaseModel):
@@ -80,6 +86,8 @@ class Harp:
         radius = self.settings.eraser_radius
         self.erasers = [(fist.palm_center, fist.palm_size * radius) for fist in fists]
         previous, self.fists = self.fists, {fist.side: fist.palm_center for fist in fists}
+        if sides_clash(fists):
+            self.fists = {}
         sweeps = [
             (previous[side], center) for side, center in self.fists.items() if side in previous
         ]
@@ -94,12 +102,12 @@ class Harp:
 
     def detect_plucks(self, hands: list[Hand], now: float) -> list[Pluck]:
         previous = self.fingertips
+        players = [hand for hand in hands if not self.is_eraser(hand)]
         self.fingertips = {
-            (hand.side, tip): hand.points[tip]
-            for hand in hands
-            if not self.is_eraser(hand)
-            for tip in FINGERTIPS
+            (hand.side, tip): hand.points[tip] for hand in players for tip in FINGERTIPS
         }
+        if sides_clash(players):
+            self.fingertips = {}
         if self.last_time is None or now <= self.last_time:
             return []
         elapsed = now - self.last_time

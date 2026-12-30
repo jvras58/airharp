@@ -99,3 +99,17 @@ def test_fist_does_nothing_while_eraser_is_off(strung_harp):
     strung_harp.update([make_fist("Right", (500, 300))], 0.1)
     assert len(strung_harp.strings) == 1
     assert not strung_harp.erasers
+
+
+def test_hands_labelled_with_the_same_side_do_not_pluck(strung_harp):
+    above, below = make_hand("Right", (400, 120), False), make_hand("Right", (420, 520), False)
+    strung_harp.update([above, below], 1.0)
+    assert strung_harp.update([below, above], 1.03) == []
+    assert strung_harp.update([make_hand("Right", (400, 120), False)], 1.06) == []
+
+
+def test_fists_labelled_with_the_same_side_do_not_sweep(eraser_harp):
+    above, below = make_fist("Right", (400, 120)), make_fist("Right", (420, 520))
+    eraser_harp.update([above, below], 1.0)
+    eraser_harp.update([below, above], 1.03)
+    assert len(eraser_harp.strings) == 1
