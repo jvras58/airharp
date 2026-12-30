@@ -51,14 +51,20 @@ def loudness(velocity: float, settings: SynthSettings) -> float:
 
 
 def times(seconds: float, settings: SynthSettings) -> np.ndarray:
-    """Sample times for a note, cut at max_seconds."""
+    """Sample times for a note, cut at max_seconds.
+
+    They are float32, which makes the sines several times faster to compute; notes are rendered
+    on the main loop, so a sweep across many strings must stay well under a frame.
+    """
     rate = settings.sample_rate
-    return np.arange(int(min(seconds, settings.max_seconds) * rate)) / rate
+    return np.arange(int(min(seconds, settings.max_seconds) * rate), dtype=np.float32) / rate
 
 
 def finish(signal: np.ndarray, velocity: float, settings: SynthSettings) -> np.ndarray:
     """Scale the note so its peak matches the velocity, with a quick fade-in against clicks."""
-    signal *= 1 - np.exp(-np.arange(len(signal)) / (0.002 * settings.sample_rate))
+    fade = 0.002 * settings.sample_rate
+    head = signal[: int(10 * fade)]
+    head *= 1 - np.exp(-np.arange(len(head)) / fade)
     peak = max(np.abs(signal).max(), 1e-9)
     return (signal / peak * loudness(velocity, settings)).astype(np.float32)
 

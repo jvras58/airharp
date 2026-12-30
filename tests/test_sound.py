@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from airharp.instrument.scale import note_frequency
-from airharp.sound.synth import TIMBRES, next_timbre, pluck
+from airharp.sound.synth import TIMBRES, next_timbre, pluck, times
 
 
 def fundamental(signal: np.ndarray, sample_rate: int) -> float:
@@ -64,3 +64,7 @@ def test_timbres_cycle_back_to_the_harp():
     for _ in TIMBRES:
         name = next_timbre(name)
     assert name == "harp"
+
+
+def test_timbres_render_in_float32_to_stay_fast(settings):
+    assert times(1.0, settings.synth).dtype == np.float32
