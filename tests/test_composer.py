@@ -67,12 +67,29 @@ def test_studio_plays_queued_phrases_on_time(studio, settings):
 def test_studio_lays_out_strings_for_the_notes(studio, settings):
     harp = Harp(settings.harp, longest=1280)
     harp.add_string(np.array([0.0, 0.0]), np.array([500.0, 0.0]))
-    studio.commands.put(StringLayout(notes=[10, 0, 23]))
+    studio.commands.put(StringLayout(notes=[10, 0, 23], replace=True))
     studio.step(harp, 0.0)
     assert sorted(string.note for string in harp.strings) == [0, 10, 23]
     assert studio.strings == (23, 10, 0)
     lowest = next(string for string in harp.strings if string.note == 0)
     assert lowest.start[1] > harp.strings[0].start[1]
+
+
+def test_studio_keeps_the_player_strings_unless_told_to_replace(studio, settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.add_string(np.array([0.0, 0.0]), np.array([500.0, 0.0]))
+    studio.commands.put(StringLayout(notes=[10], replace=False))
+    studio.step(harp, 0.0)
+    assert len(harp.strings) == 2
+
+
+def test_tool_inputs_forbid_extra_fields_in_their_schema():
+    schema = Phrase.model_json_schema()
+    assert schema["additionalProperties"] is False
+    assert schema["$defs"]["PhraseNote"]["additionalProperties"] is False
+    assert StringLayout.model_json_schema()["additionalProperties"] is False
+    assert set(schema["required"]) == {"tempo", "notes"}
+    assert set(StringLayout.model_json_schema()["required"]) == {"notes", "replace"}
 
 
 def test_studio_records_what_the_player_plays(studio):
@@ -84,7 +101,11 @@ def test_studio_records_what_the_player_plays(studio):
 
 def test_agent_tools_queue_commands_and_keep_history(studio):
     model = scripted(
-        ModelResponse(parts=[ToolCallPart("place_strings", {"layout": {"notes": [5, 7, 10]}})]),
+        ModelResponse(
+            parts=[
+                ToolCallPart("place_strings", {"layout": {"notes": [5, 7, 10], "replace": False}})
+            ]
+        ),
         ModelResponse(parts=[phrase_call(5, 7, 10)]),
         ModelResponse(parts=[TextPart("toquei C3, G3 e C4")]),
         ModelResponse(parts=[TextPart("lembro da frase anterior")]),

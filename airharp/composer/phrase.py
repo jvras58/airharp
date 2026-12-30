@@ -1,6 +1,13 @@
-"""What the composer agent reads and writes: notes by index in the harp's scale, and phrases."""
+"""What the composer agent reads and writes: notes by index in the harp's scale, and phrases.
 
-from pydantic import BaseModel, Field
+Tool inputs forbid extra fields and have no defaults, so their JSON schemas set
+additionalProperties to false and list every field as required, as strict providers such as
+Groq demand.
+"""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+STRICT = ConfigDict(extra="forbid")
 
 
 class NoteInfo(BaseModel):
@@ -13,6 +20,8 @@ class PlayedNote(NoteInfo):
 
 
 class PhraseNote(BaseModel):
+    model_config = STRICT
+
     note: int = Field(description="Index into the harp's scale, 0 is the lowest note.")
     beats: float = Field(gt=0, le=8, description="How long until the next note, in beats.")
 
@@ -20,7 +29,9 @@ class PhraseNote(BaseModel):
 class Phrase(BaseModel):
     """A melody to play, one note after another at a steady tempo."""
 
-    tempo: float = Field(90.0, ge=30, le=240, description="Beats per minute.")
+    model_config = STRICT
+
+    tempo: float = Field(ge=30, le=240, description="Beats per minute.")
     notes: list[PhraseNote] = Field(min_length=1)
 
     def timeline(self, start: float) -> list[tuple[float, int]]:
@@ -36,5 +47,7 @@ class Phrase(BaseModel):
 class StringLayout(BaseModel):
     """Strings to put on screen so the player can play these notes by hand."""
 
+    model_config = STRICT
+
     notes: list[int] = Field(min_length=1)
-    replace: bool = True
+    replace: bool = Field(description="Remove the player's strings first.")
