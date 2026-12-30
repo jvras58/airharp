@@ -1,8 +1,8 @@
 """The harp: strings drawn by pinching, plucked by fingertips, erased by a fist.
 
-A pinch holds one end of the draft string and drags it; a second hand can grab the other end.
-The draft is already a live string: its note follows its length and any hand not holding it
-can pluck it.
+Both hands pinch to stretch a string. In one-hand mode only the builder hand pinches and drags,
+while the other hand only plays. The draft is already a live string: its note follows its length
+and any hand not holding it can pluck it.
 
 The fist only erases while eraser mode is on, so a hand misread as a fist does no harm.
 Fingertips and fists are matched between frames by hand side; when the tracker labels two hands
@@ -54,15 +54,17 @@ class Harp:
         self.strings: list[String] = []
         self.draft: String | None = None
         self.grips: dict[str, int] = {}
+        self.held_at: dict[str, float] = {}
         self.fingertips: dict[tuple[str, int], np.ndarray] = {}
         self.fists: dict[str, np.ndarray] = {}
         self.erasers: list[tuple[np.ndarray, float]] = []
         self.eraser_on = False
+        self.one_hand = False
         self.erased: list[String] = []
         self.last_time: float | None = None
 
     def update(self, hands: list[Hand], now: float) -> list[Pluck]:
-        self.update_draft(hands)
+        self.update_draft(hands, now)
         self.erase(hands)
         plucks = self.detect_plucks(hands, now)
         self.last_time = now
@@ -72,36 +74,43 @@ class Harp:
     def live(self) -> list[String]:
         return self.strings if self.draft is None else [*self.strings, self.draft]
 
-    def update_draft(self, hands: list[Hand]) -> None:
+    def update_draft(self, hands: list[Hand], now: float) -> None:
         """Pinching hands hold the ends of the draft, keyed by hand side to the end they hold.
 
-        The first pinch anchors one end and drags the other; another pinch grabs a free end.
-        An end let go stays where it is, and the draft is kept once no hand holds it. A holding
-        hand keeps its grip until it opens past pinch_release.
+        A draft starts when both hands pinch, or in one-hand mode when the builder hand pinches,
+        anchoring one end and dragging the other. It is kept as soon as a holding hand lets go.
+        A hand keeps its grip until it opens past pinch_release or is lost by the tracker for
+        longer than release_delay, so a frame or two of bad tracking does not drop the string.
         """
         settings = self.settings
+        needed = 1 if self.one_hand else 2
         pinches = {
             hand.side: hand.pinch_point
             for hand in hands
             if not self.is_eraser(hand)
+            and (not self.one_hand or hand.side == settings.builder_hand)
             and hand.pinch_ratio
             < (settings.pinch_release if hand.side in self.grips else settings.pinch_start)
         }
-        self.grips = {side: end for side, end in self.grips.items() if side in pinches}
-        if self.draft is not None and not self.grips:
+        self.held_at.update(dict.fromkeys(pinches, now))
+        self.grips = {
+            side: end
+            for side, end in self.grips.items()
+            if now - self.held_at[side] <= settings.release_delay
+        }
+        if self.draft is not None and len(self.grips) < needed:
             self.keep(self.draft)
-            self.draft = None
-        for side in sorted(pinches.keys() - self.grips.keys()):
-            if self.draft is None:
-                self.draft = String(start=pinches[side], end=pinches[side])
-                self.grips[side] = 1
-            elif free := {0, 1} - set(self.grips.values()):
-                self.grips[side] = free.pop()
+            self.draft, self.grips = None, {}
         if self.draft is None:
-            return
+            if len(pinches) != needed:
+                return
+            sides = sorted(pinches)
+            self.grips = {side: end for end, side in enumerate(sides, start=2 - needed)}
+            self.draft = String(start=pinches[sides[0]], end=pinches[sides[-1]])
         ends = [self.draft.start, self.draft.end]
         for side, end in self.grips.items():
-            ends[end] = pinches[side]
+            if side in pinches:
+                ends[end] = pinches[side]
         self.draft.start, self.draft.end = ends
         self.tune(self.draft)
 

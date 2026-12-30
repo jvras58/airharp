@@ -90,6 +90,7 @@ class Scene:
         """
         return [
             ("e", "eraser", harp.eraser_on),
+            ("o", "one hand", harp.one_hand),
             ("c", "clear", True),
             ("h", "hands", self.show_hands),
             ("p", "panel", self.show_panel),

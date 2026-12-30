@@ -23,6 +23,9 @@ def distance_to_segment(point: np.ndarray, a: np.ndarray, b: np.ndarray) -> floa
 
 
 def normal(start: np.ndarray, end: np.ndarray) -> np.ndarray:
-    """Unit vector perpendicular to the segment."""
+    """Unit vector perpendicular to the segment, or zero when the segment is a point."""
     direction = end - start
-    return np.array([-direction[1], direction[0]]) / np.linalg.norm(direction)
+    length = np.linalg.norm(direction)
+    if length == 0:
+        return np.zeros(2)
+    return np.array([-direction[1], direction[0]]) / length

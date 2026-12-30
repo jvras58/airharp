@@ -36,6 +36,8 @@ class HarpSettings(BaseModel):
     base_frequency: float = Field(65.41, gt=0)
     pinch_start: float = Field(0.30, gt=0)
     pinch_release: float = Field(0.50, gt=0)
+    release_delay: float = Field(0.25, ge=0)
+    builder_hand: Literal["Left", "Right"] = "Right"
     min_length: float = Field(60.0, gt=0)
     min_speed: float = Field(150.0, ge=0)
     full_speed: float = Field(4000.0, gt=0)

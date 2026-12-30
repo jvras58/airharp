@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from conftest import make_fist, make_hand
 
-from airharp.instrument.geometry import crossing, distance_to_segment
+from airharp.instrument.geometry import crossing, distance_to_segment, normal
 from airharp.instrument.harp import Harp
 from airharp.instrument.scale import note_for_length, note_frequency
 
@@ -36,13 +36,20 @@ def test_pinch_then_release_leaves_a_string(settings):
     pinched = [make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)]
     harp.update(pinched, 0.0)
     assert harp.draft is not None
-    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (900, 300), False)], 0.03)
+    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (900, 300), False)], 0.5)
     assert harp.draft is None
     assert len(harp.strings) == 1
 
 
+def test_one_pinch_makes_no_string_by_default(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.update([make_hand("Right", (200, 300), True)], 0.0)
+    assert harp.draft is None
+
+
 def test_one_hand_drags_a_string_that_is_already_playable(settings):
     harp = Harp(settings.harp, longest=1280)
+    harp.one_hand = True
     harp.update([make_hand("Right", (200, 300), True)], 0.0)
     harp.update([make_hand("Right", (500, 300), True), make_hand("Left", (350, 200), False)], 0.1)
     short_note = harp.draft.note
@@ -52,23 +59,46 @@ def test_one_hand_drags_a_string_that_is_already_playable(settings):
         [make_hand("Right", (900, 300), True), make_hand("Left", (350, 400), False)], 0.25
     )
     assert [pluck.string for pluck in plucks] == [harp.draft]
-    harp.update([make_hand("Right", (900, 300), False)], 0.3)
+    harp.update([make_hand("Right", (900, 300), False)], 0.6)
     assert harp.draft is None
     assert len(harp.strings) == 1
 
 
-def test_letting_go_of_one_end_keeps_it_in_place(settings):
+def test_only_the_builder_hand_makes_strings_in_one_hand_mode(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.one_hand = True
+    harp.update([make_hand("Left", (200, 300), True), make_hand("Left", (900, 300), True)], 0.0)
+    assert harp.draft is None
+
+
+def test_a_brief_tracking_loss_keeps_the_grip(settings):
+    harp = Harp(settings.harp, longest=1280)
+    harp.one_hand = True
+    harp.update([make_hand("Right", (200, 300), True)], 0.0)
+    harp.update([make_hand("Right", (600, 300), True)], 0.1)
+    harp.update([], 0.15)
+    harp.update([make_hand("Right", (700, 300), False)], 0.2)
+    harp.update([make_hand("Right", (900, 300), True)], 0.3)
+    assert harp.draft.start.tolist() == [200, 300]
+    assert harp.draft.end.tolist() == [900, 300]
+    harp.update([], 0.3 + settings.harp.release_delay + 0.01)
+    assert harp.draft is None
+    assert len(harp.strings) == 1
+
+
+def test_letting_go_with_one_hand_keeps_the_string(settings):
     harp = Harp(settings.harp, longest=1280)
     harp.update([make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)], 0.0)
-    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (700, 300), True)], 0.1)
-    harp.update([make_hand("Left", (100, 500), False), make_hand("Right", (600, 300), True)], 0.2)
-    assert {tuple(harp.draft.start), tuple(harp.draft.end)} == {(200, 300), (600, 300)}
+    harp.update([make_hand("Left", (200, 300), False), make_hand("Right", (900, 300), True)], 0.5)
+    assert harp.draft is None
+    assert len(harp.strings) == 1
 
 
 def test_short_pinch_makes_no_string(settings):
     harp = Harp(settings.harp, longest=1280)
     harp.update([make_hand("Left", (500, 300), True), make_hand("Right", (530, 300), True)], 0.0)
-    harp.update([], 0.03)
+    harp.update([], 0.5)
+    assert harp.draft is None
     assert not harp.strings
 
 
@@ -83,6 +113,11 @@ def test_flick_plays_the_string_once(strung_harp):
 def test_slow_drift_does_not_play(strung_harp):
     strung_harp.update([make_hand("Right", (500, 299), False)], 1.0)
     assert not strung_harp.update([make_hand("Right", (500, 301), False)], 2.0)
+
+
+def test_normal_of_a_point_is_zero():
+    point = np.array([5.0, 5.0])
+    assert normal(point, point).tolist() == [0, 0]
 
 
 def test_distance_to_segment():

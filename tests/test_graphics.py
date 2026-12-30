@@ -65,11 +65,21 @@ def test_hidden_overlays_leave_the_frame_clean(settings):
 def test_menu_lights_the_keys_that_are_on(settings, strung_harp):
     scene = Scene(settings.particles, settings.display)
     menu = {key: active for key, _, active in scene.menu(strung_harp)}
-    assert menu == {"e": False, "c": True, "h": True, "p": True, "m": True, "q": True}
+    assert menu == {
+        "e": False,
+        "o": False,
+        "c": True,
+        "h": True,
+        "p": True,
+        "m": True,
+        "q": True,
+    }
     strung_harp.eraser_on = True
+    strung_harp.one_hand = True
     scene.show_hands = False
     menu = {key: active for key, _, active in scene.menu(strung_harp)}
     assert menu["e"]
+    assert menu["o"]
     assert not menu["h"]
 
 

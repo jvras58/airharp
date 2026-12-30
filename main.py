@@ -1,6 +1,7 @@
-"""Air harp: pinch to stretch a string, flick a fingertip across it to play.
+"""Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
 
-Keys: e turns the fist eraser on or off, c clears the strings, h shows or hides the hand
+Keys: e turns the fist eraser on or off, o one-hand mode (only the builder hand makes
+strings, the other only plays), c clears the strings, h shows or hides the hand
 skeletons, p the log panel, m the key menu, q or Esc quits. With a composer model configured,
 t opens a box to type a request to the agent (Enter sends, Esc closes) and a asks it to
 continue what you played.
@@ -25,6 +26,7 @@ WINDOW = "air harp"
 QUIT_KEYS = (ord("q"), 27)
 CLEAR_KEY = ord("c")
 ERASER_KEY = ord("e")
+ONE_HAND_KEY = ord("o")
 HANDS_KEY = ord("h")
 PANEL_KEY = ord("p")
 MENU_KEY = ord("m")
@@ -88,6 +90,8 @@ def run(settings: Settings) -> None:
                         composer.studio.stop()
                 if key == ERASER_KEY:
                     harp.eraser_on = not harp.eraser_on
+                if key == ONE_HAND_KEY:
+                    harp.one_hand = not harp.one_hand
                 if key == HANDS_KEY:
                     scene.show_hands = not scene.show_hands
                 if key == PANEL_KEY:

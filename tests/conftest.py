@@ -40,6 +40,5 @@ def eraser_harp(strung_harp: Harp) -> Harp:
 def strung_harp(settings: Settings) -> Harp:
     """A harp with one horizontal string from (200, 300) to (900, 300)."""
     harp = Harp(settings.harp, longest=1280)
-    harp.update([make_hand("Left", (200, 300), True), make_hand("Right", (900, 300), True)], 0.0)
-    harp.update([], 0.03)
+    harp.add_string(np.array([200.0, 300.0]), np.array([900.0, 300.0]))
     return harp
