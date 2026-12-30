@@ -43,6 +43,7 @@ Na primeira execução, o modelo `hand_landmarker.task` (cerca de 8 MB) é baixa
 | `c` | apaga todas as cordas |
 | `h` | mostra ou esconde o esqueleto das mãos |
 | `p` | mostra ou esconde o painel de log |
+| `m` | mostra ou esconde o menu de teclas |
 | `q` / `Esc` | sai |
 
 ## Configuração
@@ -66,7 +67,7 @@ cp .env.example .env
 | `HARP` | `SCALE`, `NOTE_COUNT`, `BASE_FREQUENCY`, `PINCH_START`, `PINCH_RELEASE`, `MIN_SPEED`, `FULL_SPEED`, `ERASER_RADIUS` |
 | `SYNTH` | `SAMPLE_RATE`, `DECAY`, `MAX_SECONDS`, `BLOCK_SIZE` |
 | `PARTICLES` | `PER_PLUCK`, `IDLE_RATE`, `GRAVITY`, `LIFETIME`, `CAPACITY` |
-| `DISPLAY` | `SHOW_HANDS`, `SHOW_PANEL` |
+| `DISPLAY` | `SHOW_HANDS`, `SHOW_PANEL`, `SHOW_MENU` |
 
 ## Estrutura
 

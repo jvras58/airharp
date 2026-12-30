@@ -1,7 +1,7 @@
 """Air harp: pinch with both hands to stretch a string, flick a fingertip across it to play.
 
 Keys: e turns the fist eraser on or off, c clears the strings, h shows or hides the hand
-skeletons, p the log panel, q or Esc quits.
+skeletons, p the log panel, m the key menu, q or Esc quits.
 """
 
 import time
@@ -21,6 +21,7 @@ CLEAR_KEY = ord("c")
 ERASER_KEY = ord("e")
 HANDS_KEY = ord("h")
 PANEL_KEY = ord("p")
+MENU_KEY = ord("m")
 
 
 def open_camera(settings: Settings) -> cv2.VideoCapture:
@@ -64,6 +65,8 @@ def run(settings: Settings) -> None:
                     scene.show_hands = not scene.show_hands
                 if key == PANEL_KEY:
                     scene.show_panel = not scene.show_panel
+                if key == MENU_KEY:
+                    scene.show_menu = not scene.show_menu
     finally:
         tracker.close()
         camera.release()

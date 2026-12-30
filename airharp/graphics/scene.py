@@ -29,6 +29,7 @@ class Scene:
         self.settings = settings
         self.show_hands = display.show_hands
         self.show_panel = display.show_panel
+        self.show_menu = display.show_menu
         self.particles = ParticleSystem(settings)
         self.log: deque[str] = deque(maxlen=log_size)
         self.last_time: float | None = None
@@ -72,3 +73,16 @@ class Scene:
             overlay.draw_hands(frame, hands)
         if self.show_panel:
             overlay.draw_panel(frame, hands, self.log)
+        if self.show_menu:
+            overlay.draw_menu(frame, self.menu(harp))
+
+    def menu(self, harp: Harp) -> list[tuple[str, str, bool]]:
+        """Key, label and whether its feature is on, matching the keys handled in main.py."""
+        return [
+            ("e", "eraser", harp.eraser_on),
+            ("c", "clear", True),
+            ("h", "hands", self.show_hands),
+            ("p", "panel", self.show_panel),
+            ("m", "menu", True),
+            ("q", "quit", True),
+        ]

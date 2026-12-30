@@ -1,4 +1,4 @@
-"""Tracking overlay: hand skeletons, eraser badge and rings, and the live tracking panel."""
+"""Overlay: hand skeletons, eraser badge and rings, the live tracking panel and the key menu."""
 
 from collections.abc import Iterable
 
@@ -12,8 +12,11 @@ JOINT = (80, 230, 80)
 TITLE = (255, 255, 255)
 TEXT = (200, 200, 200)
 ERASER = (90, 90, 255)
+KEY_ON = (225, 170, 255)
+DIM = (130, 130, 130)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 PANEL_WIDTH, ROW = 300, 22
+MENU_HEIGHT, KEY_SIZE, KEY_GAP, ITEM_GAP, PADDING = 36, 22, 6, 18, 10
 
 
 def draw_hands(frame: np.ndarray, hands: Iterable[Hand]) -> None:
@@ -44,3 +47,25 @@ def draw_panel(frame: np.ndarray, hands: list[Hand], log: Iterable[str]) -> None
     cv2.putText(frame, "live tracking", (x + 10, y + ROW), FONT, 0.5, TITLE, 1, cv2.LINE_AA)
     for row, line in enumerate(lines, start=2):
         cv2.putText(frame, line, (x + 10, y + ROW * row), FONT, 0.45, TEXT, 1, cv2.LINE_AA)
+
+
+def draw_menu(frame: np.ndarray, items: list[tuple[str, str, bool]]) -> None:
+    """Key hints along the bottom-left edge; keys whose feature is on are lit."""
+    labels = [cv2.getTextSize(label, FONT, 0.5, 1)[0][0] for _, label, _ in items]
+    width = sum(KEY_SIZE + KEY_GAP + w for w in labels) + ITEM_GAP * (len(items) - 1)
+    x, y = 10, frame.shape[0] - MENU_HEIGHT - 10
+    bar = frame[y : y + MENU_HEIGHT, x : x + width + 2 * PADDING]
+    bar[:] = (bar * 0.3).astype(np.uint8)
+    left, top = x + PADDING, y + (MENU_HEIGHT - KEY_SIZE) // 2
+    for (key, label, active), label_width in zip(items, labels, strict=True):
+        corner = (left + KEY_SIZE, top + KEY_SIZE)
+        if active:
+            cv2.rectangle(frame, (left, top), corner, KEY_ON, -1, cv2.LINE_AA)
+        else:
+            cv2.rectangle(frame, (left, top), corner, DIM, 1, cv2.LINE_AA)
+        key_color = (40, 40, 40) if active else DIM
+        cv2.putText(frame, key, (left + 6, top + 16), FONT, 0.5, key_color, 2, cv2.LINE_AA)
+        text_x = left + KEY_SIZE + KEY_GAP
+        label_color = TITLE if active else DIM
+        cv2.putText(frame, label, (text_x, top + 16), FONT, 0.5, label_color, 1, cv2.LINE_AA)
+        left = text_x + label_width + ITEM_GAP

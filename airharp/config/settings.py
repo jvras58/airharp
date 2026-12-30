@@ -73,6 +73,7 @@ class ParticleSettings(BaseModel):
 class DisplaySettings(BaseModel):
     show_hands: bool = True
     show_panel: bool = True
+    show_menu: bool = True
 
 
 class Settings(BaseSettings):

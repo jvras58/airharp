@@ -51,11 +51,33 @@ def test_erasing_throws_sparks_and_draws_the_eraser_ring(settings, eraser_harp):
     assert frame.any()
 
 
-def test_hidden_skeleton_and_panel_leave_the_frame_clean(settings):
+def test_hidden_overlays_leave_the_frame_clean(settings):
     settings.display.show_hands = False
     settings.display.show_panel = False
+    settings.display.show_menu = False
     scene = Scene(settings.particles, settings.display)
     harp = Harp(settings.harp, longest=1280)
     frame = np.zeros((720, 1280, 3), dtype=np.uint8)
     scene.draw(frame, [make_hand("Right", (500, 500), False)], harp, 0.0)
     assert not frame.any()
+
+
+def test_menu_lights_the_keys_that_are_on(settings, strung_harp):
+    scene = Scene(settings.particles, settings.display)
+    menu = {key: active for key, _, active in scene.menu(strung_harp)}
+    assert menu == {"e": False, "c": True, "h": True, "p": True, "m": True, "q": True}
+    strung_harp.eraser_on = True
+    scene.show_hands = False
+    menu = {key: active for key, _, active in scene.menu(strung_harp)}
+    assert menu["e"]
+    assert not menu["h"]
+
+
+def test_menu_is_drawn_at_the_bottom(settings):
+    settings.display.show_hands = False
+    settings.display.show_panel = False
+    scene = Scene(settings.particles, settings.display)
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    scene.draw(frame, [], Harp(settings.harp, longest=1280), 0.0)
+    assert frame[-50:].any()
+    assert not frame[:-50].any()
