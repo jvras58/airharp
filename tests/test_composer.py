@@ -66,6 +66,17 @@ def test_studio_plays_queued_phrases_on_time(studio, settings):
     assert studio.step(harp, 1.0) == [3]
 
 
+def test_phrase_puts_up_strings_for_notes_missing_on_screen(studio, settings):
+    harp = Harp(settings.harp, longest=1280)
+    studio.commands.put(StringLayout(notes=[5], replace=False))
+    studio.commands.put(
+        Phrase(tempo=120, notes=[PhraseNote(note=n, beats=1) for n in (5, 7, 5, 9)])
+    )
+    studio.step(harp, 0.0)
+    assert sorted(string.note for string in harp.strings) == [5, 7, 9]
+    assert next(s for s in harp.strings if s.note == 5).plucked_at == 0.0
+
+
 def test_studio_lays_out_strings_for_the_notes(studio, settings):
     harp = Harp(settings.harp, longest=1280)
     harp.add_string(np.array([0.0, 0.0]), np.array([500.0, 0.0]))

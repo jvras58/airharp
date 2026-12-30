@@ -1,7 +1,8 @@
 """Shared ground between the main loop and the composer agent, which runs on its own thread.
 
 The agent only reads snapshots and queues commands; the main loop applies them every frame,
-so the harp is never touched from two threads at once.
+so the harp is never touched from two threads at once. A phrase also puts up strings for any of
+its notes missing on screen, so the player always sees what the agent plays.
 """
 
 import queue
@@ -53,6 +54,10 @@ class Studio:
             except queue.Empty:
                 break
             if isinstance(command, Phrase):
+                on_screen = {string.note for string in harp.strings}
+                missing = sorted({step.note for step in command.notes} - on_screen)
+                if missing:
+                    self.lay_out(harp, StringLayout(notes=missing, replace=False))
                 self.timeline.extend(command.timeline(now))
             else:
                 self.lay_out(harp, command)
