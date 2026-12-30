@@ -85,7 +85,7 @@ def run(settings: Settings) -> None:
                 if key == CLEAR_KEY:
                     harp.strings.clear()
                     if composer:
-                        composer.studio.timeline.clear()
+                        composer.studio.stop()
                 if key == ERASER_KEY:
                     harp.eraser_on = not harp.eraser_on
                 if key == HANDS_KEY:

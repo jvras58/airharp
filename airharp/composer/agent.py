@@ -92,8 +92,7 @@ def play_phrase(ctx: RunContext[Studio], phrase: Phrase) -> str:
     """Play a melody through the harp's synthesizer."""
     check_notes(ctx.deps, [step.note for step in phrase.notes])
     ctx.deps.commands.put(phrase)
-    seconds = sum(step.beats for step in phrase.notes) * 60 / phrase.tempo
-    return f"playing {len(phrase.notes)} notes over {seconds:.1f} s"
+    return f"playing {len(phrase.notes)} notes over {phrase.seconds:.1f} s"
 
 
 @composer.tool

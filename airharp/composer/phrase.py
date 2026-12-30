@@ -34,6 +34,10 @@ class Phrase(BaseModel):
     tempo: float = Field(ge=30, le=240, description="Beats per minute.")
     notes: list[PhraseNote] = Field(min_length=1)
 
+    @property
+    def seconds(self) -> float:
+        return sum(step.beats for step in self.notes) * 60 / self.tempo
+
     def timeline(self, start: float) -> list[tuple[float, int]]:
         """When each note sounds, in seconds on the same clock as start."""
         beat = 60 / self.tempo

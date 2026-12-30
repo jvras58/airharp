@@ -2,7 +2,8 @@
 
 The agent only reads snapshots and queues commands; the main loop applies them every frame,
 so the harp is never touched from two threads at once. A phrase also puts up strings for any of
-its notes missing on screen, so the player always sees what the agent plays.
+its notes missing on screen, so the player always sees what the agent plays, and starts when
+the one before it ends. Each note has its own row on screen, so strings never stack.
 """
 
 import queue
@@ -30,6 +31,7 @@ class Studio:
         self.strings: tuple[int, ...] = ()
         self.commands: queue.Queue[Phrase | StringLayout] = queue.Queue()
         self.timeline: list[tuple[float, int]] = []
+        self.free_at = float("-inf")
 
     def info(self, note: int) -> NoteInfo:
         return NoteInfo(note=note, name=note_name(note_frequency(note, self.harp_settings)))
@@ -54,11 +56,11 @@ class Studio:
             except queue.Empty:
                 break
             if isinstance(command, Phrase):
-                on_screen = {string.note for string in harp.strings}
-                missing = sorted({step.note for step in command.notes} - on_screen)
-                if missing:
-                    self.lay_out(harp, StringLayout(notes=missing, replace=False))
-                self.timeline.extend(command.timeline(now))
+                notes = sorted({step.note for step in command.notes})
+                self.lay_out(harp, StringLayout(notes=notes, replace=False))
+                start = max(now, self.free_at)
+                self.timeline.extend(command.timeline(start))
+                self.free_at = start + command.seconds
             else:
                 self.lay_out(harp, command)
         self.strings = tuple(string.note for string in harp.strings)
@@ -69,15 +71,24 @@ class Studio:
                 string.plucked_at, string.velocity = now, AGENT_VELOCITY
         return due
 
+    def stop(self) -> None:
+        """Main-loop side: drop whatever the agent still had to play."""
+        self.timeline.clear()
+        self.free_at = float("-inf")
+
     def lay_out(self, harp: Harp, layout: StringLayout) -> None:
-        """Horizontal strings centred on screen, highest note on top."""
+        """Horizontal strings centred on screen, one row per note with the highest on top.
+
+        Notes that already have a string are skipped.
+        """
         if layout.replace:
             harp.strings.clear()
-        notes = sorted(layout.notes, reverse=True)
-        rows = np.linspace(LAYOUT_TOP * self.height, LAYOUT_BOTTOM * self.height, len(notes))
-        if len(notes) == 1:
-            rows = [self.height / 2]
-        for note, y in zip(notes, rows, strict=True):
+        on_screen = {string.note for string in harp.strings}
+        rows = np.linspace(
+            LAYOUT_TOP * self.height, LAYOUT_BOTTOM * self.height, self.harp_settings.note_count
+        )
+        for note in sorted(set(layout.notes) - on_screen, reverse=True):
+            y = rows[self.harp_settings.note_count - 1 - note]
             length = length_for_note(note, harp.longest, self.harp_settings)
             left = (harp.longest - length) / 2
             harp.add_string(np.array([left, y]), np.array([left + length, y]))

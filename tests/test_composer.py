@@ -77,6 +77,28 @@ def test_phrase_puts_up_strings_for_notes_missing_on_screen(studio, settings):
     assert next(s for s in harp.strings if s.note == 5).plucked_at == 0.0
 
 
+def test_phrases_play_one_after_another(studio, settings):
+    harp = Harp(settings.harp, longest=1280)
+    studio.commands.put(Phrase(tempo=60, notes=[PhraseNote(note=3, beats=1)] * 2))
+    studio.commands.put(Phrase(tempo=60, notes=[PhraseNote(note=7, beats=1)]))
+    assert [studio.step(harp, t) for t in (0.0, 1.0, 2.0)] == [[3], [3], [7]]
+    studio.commands.put(Phrase(tempo=60, notes=[PhraseNote(note=9, beats=4)] * 2))
+    studio.step(harp, 3.0)
+    studio.stop()
+    assert studio.step(harp, 10.0) == []
+    studio.commands.put(Phrase(tempo=60, notes=[PhraseNote(note=5, beats=1)]))
+    assert studio.step(harp, 10.0) == [5]
+
+
+def test_agent_strings_never_share_a_row(studio, settings):
+    harp = Harp(settings.harp, longest=1280)
+    studio.lay_out(harp, StringLayout(notes=[5, 7], replace=False))
+    studio.lay_out(harp, StringLayout(notes=[9, 12, 7], replace=False))
+    rows = [string.start[1] for string in harp.strings]
+    assert sorted(string.note for string in harp.strings) == [5, 7, 9, 12]
+    assert len(set(rows)) == len(rows)
+
+
 def test_studio_lays_out_strings_for_the_notes(studio, settings):
     harp = Harp(settings.harp, longest=1280)
     harp.add_string(np.array([0.0, 0.0]), np.array([500.0, 0.0]))
